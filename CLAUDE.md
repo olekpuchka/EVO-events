@@ -860,7 +860,8 @@ Rating, Swing or KAST column and no MVP — the rich table's rule. KAST is the s
 **There is no match header row** — the map banner is the header. The score is set at 92 px across a
 190 px banner, green for a win and red for a loss, with the team Elo pair small and bold under it
 (`1778 Elo vs 1650 Elo`, no brackets), each on a pill: ours outlined in the result's green or red,
-theirs in grey, so which is ours reads without knowing the order; the map is dimmed so the figures read on any map. The
+theirs in grey, both figures white, so which is ours reads from the outline alone — the restyle once
+dimmed their figure to grey by accident; the map is dimmed so the figures read on any map. The
 banner is a card of its own, inset with rounded corners, as Season 10's match room draws it. Without a
 map the band is plain. A long nickname shrinks from 25 px to 15 px before an ellipsis clips it
 (`nickSize`, `nickRoom`); the room is worked out from the player column's real width, which is far
