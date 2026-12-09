@@ -33,16 +33,19 @@ stands as its own word. The tag is dropped and the rest becomes the event text.
 **Match results.** Finished matches post automatically as a picture: the score across the map, both
 teams' average Elo (ours outlined in the result's colour; a player still in placement matches counts at their
 current profile Elo), and a table sorted by FACEIT rating — each player with their FACEIT avatar (or their
-initial, without one), their Elo and that match's change (↑25 / ↓23 / ±0), their rating (gold from
+initial, without one), their Elo and that match's change (↑25 / ↓23, nothing when it didn't move), their rating (gold from
 1.80, green from 1.30, white from 0.90, red below) and swing, and their K/D/A, ADR and KAST. On a win the
-team's top rating gets a highlighted gold MVP star on their avatar — judged across all five, so a teammate from outside the group
+team's top rating gets a gold MVP star on their avatar, in the same orange-to-yellow as a 1.80+ rating — judged across all five, so a teammate from outside the group
 topping it means no star. Rows have a subtle rating-coloured tint fading toward ADR — 10%, or 20% for a gold
 rating, which fades FACEIT's orange to yellow.
-Every displayed player rated 0.70 or below gets a sad poop marker on the avatar, even when no one else on
+Every displayed player rated 0.70 or below gets a knocked-out poop on the avatar, even when no one else on
 the card has a rating; MVP takes priority. The FACEIT link rides in the caption. If the picture
 can't be drawn, the
 same result posts as Telegram's own rich table. Only matches **two or more** linked members played in — solo queue stays
 off the group's feed.
+
+The card follows FACEIT's Season 10 look: Geist type, a rounded map banner edged in orange, and FACEIT's
+own greens, reds and rating chips.
 
 The map behind the score is drawn from HD screenshots bundled in [`assets/maps/`](assets/maps/), since
 FACEIT's own map images are too small for the banner; a map not in there gets a plain banner.
@@ -112,7 +115,8 @@ The SQLite file is created at `app/data/` on first run (gitignored). The first m
 downloads `node-tls-client`'s native library into your temp directory; the Docker image ships it
 pre-installed instead. `npm run dev` restarts on change; `npm run typecheck` is the
 check. `npm run card:preview` draws a sample result card into `card-preview/` (`card.html` and
-`card.png`) on Mirage, offline, so the avatars show as initials; `-- --avatars` fetches the sample
+`card.png`) on Mirage, offline, so the avatars show as initials — one row per rating tier, the MVP
+star and the poop included, and `-- --loss` for the losing side; `-- --avatars` fetches the sample
 nicknames' real FACEIT avatars with `FACEIT_API_KEY`, `-- --map-id=de_nuke` picks another map, and
 `-- --send=<chat id>` with `BOT_TOKEN` set posts it to a chat. `-- --match=<match id or room URL>
 --players=nick1,nick2` draws a real match instead, exactly as the bot would post it, treating the

@@ -29,7 +29,7 @@ const row = (i: number, nickname: string, rating: number, swing: number, kda: st
   swing: rated ? swing : null,
   kast: rated ? kast : null,
   eloAfter: after,
-  eloChange: loss ? -Math.abs(change) : change,
+  eloChange: loss ? -Math.abs(change) : Math.abs(change),
   mvp: rated && !loss && i === 0,
   avatar: null,
 });
@@ -57,11 +57,11 @@ const result: MatchResult = match ? await realMatch(match) : {
   mapId: option("map-id") ?? "de_mirage",
   matchId: "1-sample",
   rows: [
-    row(0, "prox", 1.62, 6.8, "24/13/4", "112.8", 83, 2035, 25),
-    row(1, "Transend", 1.53, 3.1, "21/14/3", "98.6", 79, 1679, 24),
-    row(2, "kiko", 1.24, 0.4, "19/15/9", "94.1", 75, 1802, 23),
-    row(3, "Booyaaa", 0.86, -2.7, "14/17/6", "71.3", 63, 1497, -23),
-    row(4, "Zandy", 0.71, -4.5, "11/18/8", "63.2", 54, 1318, -22),
+    row(0, "prox", 1.85, 9.4, "27/12/5", "121.6", 86, 2035, 25),
+    row(1, "Transend", 1.42, 4.2, "22/14/3", "101.3", 79, 1679, 24),
+    row(2, "kiko", 1.05, 0.5, "17/16/9", "84.1", 72, 1802, 0),
+    row(3, "Booyaaa", 0.82, -3.1, "13/18/6", "68.9", 61, 1497, -23),
+    row(4, "Zandy", 0.64, -6.2, "9/19/4", "52.4", 50, 1318, -22),
   ],
 };
 
@@ -75,9 +75,9 @@ mkdirSync(out, { recursive: true });
 const fonts = resolve("assets/fonts");
 writeFileSync(resolve(out, "card.html"), `<!doctype html><meta charset="utf-8"><title>Result card</title>
 <style>
-@font-face{font-family:DejaVu;font-weight:400;src:url("file://${fonts}/DejaVuSans.ttf")}
-@font-face{font-family:DejaVu;font-weight:700;src:url("file://${fonts}/DejaVuSans-Bold.ttf")}
-body{margin:24px;background:${COLOR.bg};color:${COLOR.text};font-family:DejaVu,sans-serif}
+@font-face{font-family:Geist;font-weight:400;src:url("file://${fonts}/Geist-Regular.ttf")}
+@font-face{font-family:Geist;font-weight:700;src:url("file://${fonts}/Geist-Bold.ttf")}
+body{margin:24px;background:${COLOR.bg};color:${COLOR.text};font-family:Geist,sans-serif}
 p{font-size:14px}a{color:${COLOR.muted}}
 </style>
 ${markup.replace(`src="${MAP_SRC}"`, `src="${mapSrc}"`)}
