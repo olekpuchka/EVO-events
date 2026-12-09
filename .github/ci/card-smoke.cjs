@@ -9,6 +9,7 @@ function jpegSize(buf) {
     if (buf[i] !== 0xff) return null;
     const marker = buf[i + 1];
     if (marker === 0xff) { i++; continue; }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { i += 2; continue; }
     if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker))
       return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
     i += 2 + buf.readUInt16BE(i + 2);
@@ -33,9 +34,9 @@ import("../../src/view/card.ts").then(({ MAP_PX }) => {
   let degraded = "";
   const logError = console.error;
   console.error = (...args) => { degraded ||= args.join(" "); logError(...args); };
-  // The map draws the banner as posts have it; the same JPEG stands in for an avatar.
-  const png = await renderCard(result, avatar, [avatar, null]);
-  const ok = !degraded && png && png[0] === 0x89 && png[1] === 0x50 && png.length > 10_000;
-  console.log(ok ? `card ok: ${png.length} B` : `card failed to render${degraded ? ` cleanly: ${degraded}` : ""}`);
+  // Both banner shapes: a map with the Elo pills, as most posts have it, and the plain band without either.
+  const cards = [await renderCard(result, avatar, [avatar, null]), await renderCard({ ...result, elo: null, mapId: null }, null, [avatar, null])];
+  const ok = !degraded && cards.every(png => png && png[0] === 0x89 && png[1] === 0x50 && png.length > 10_000);
+  console.log(ok ? `cards ok: ${cards.map(png => png.length).join(" B, ")} B` : `card failed to render${degraded ? ` cleanly: ${degraded}` : ""}`);
   process.exit(ok ? 0 : 1);
 });

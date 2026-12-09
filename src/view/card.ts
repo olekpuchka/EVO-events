@@ -78,15 +78,16 @@ const AVATAR_GAP = 14;
 const STAR = "12,2.8 14.8,8.7 21.2,9.4 16.4,13.8 17.7,20.2 12,17 6.3,20.2 7.6,13.8 2.8,9.4 9.2,8.7";
 
 // Geist Bold's widths in em, by class of nickname character: each class's widest member plus ~4%, so
-// the estimate never runs short. Anything unlisted counts as the widest, W.
+// the estimate never runs short. W and anything unlisted count as the widest.
+const NICK_WIDEST = 1.06;
 const NICK_EM: [RegExp, number][] = [
   [/[iIlj]/, 0.35], [/[-rtf1]/, 0.47], [/[_7szyacevuhnoL]/, 0.64], [/[ZTFEJ69Ybdgpqk]/, 0.67],
-  [/[x02-58PSXKR]/, 0.72], [/[BUDHAVCGNQO]/, 0.8], [/[wmM]/, 0.95], [/W/, 1.06],
+  [/[x02-58PSXKR]/, 0.72], [/[BUDHAVCGNQO]/, 0.8], [/[wmM]/, 0.95],
 ];
 
 // A nickname's size: 25px while it fits, shrinking to 15px for a long one; the ellipsis catches the rest.
 function nickSize(nick: string, room: number): number {
-  const em = [...nick].reduce((w, c) => w + (NICK_EM.find(([re]) => re.test(c))?.[1] ?? 1.06), 0);
+  const em = [...nick].reduce((w, c) => w + (NICK_EM.find(([re]) => re.test(c))?.[1] ?? NICK_WIDEST), 0);
   return Math.max(15, Math.min(25, Math.floor(room / em)));
 }
 
@@ -186,7 +187,7 @@ function banner(result: MatchResult, withMap: boolean): string {
     ? `<div style="display:flex;align-items:center;gap:12px;margin-top:6px;font-size:20px;font-weight:700;letter-spacing:1px;${shadow}">` +
       pill(result.elo.ours, COLOR.text, tint(tone, 0.35), tone) +
       `<div style="display:flex;color:${COLOR.text}">vs</div>` +
-      pill(result.elo.theirs, COLOR.muted, tint(COLOR.bg, 0.6), COLOR.muted) + `</div>`
+      pill(result.elo.theirs, COLOR.text, tint(COLOR.bg, 0.6), COLOR.muted) + `</div>`
     : "";
   const overlay =
     `<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;position:absolute;top:0;left:0;width:${inner}px;height:${innerHeight}px;` +

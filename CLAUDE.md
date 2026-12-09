@@ -779,7 +779,7 @@ map we don't ship gets the plain band, and the rich fallback carries no map.
 A new map means adding a file there (see `SOURCE`), cut the same way and saved as a real JPEG —
 several of the upstream `.png` files are WebP inside. The CI card smoke checks every file is cut to
 `MAP_PX` — the banner's inner box at `ZOOM`, both exported from `view/card.ts` — so resizing the banner
-fails CI until the maps are re-cut. It renders only Mirage, though, so a *missing* file still shows
+fails CI until the maps are re-cut. It draws only Mirage, though, so a *missing* file still shows
 only as a plain band in the group.
 
 Satori draws only the fonts it is handed, so they live in `assets/`, which the Dockerfile copies. The
@@ -943,7 +943,7 @@ so a broken signed-in session fails it. `.github/ci/card-smoke.cjs` then renders
 native as well, and its glibc build and the fonts in `assets/` are only proven there. One row carries a
 raster avatar (a bundled map stands in) and the other the letter disc, so both cell shapes are drawn,
 one with the MVP star and the other with the poop pinned to it, under a bundled map and the team Elo
-pair, so the banner is drawn as posts have it. Before rendering it checks every bundled
+pair, then again with neither, so both banner shapes are drawn. Before rendering it checks every bundled
 map is exactly `MAP_PX`, since a map off the banner's pixels draws soft and nothing else would say so.
 Any `[card]` error log fails it: `renderCard`'s retry would otherwise hand back an avatar-less card and
 pass CI while every card in the group lost its avatars.
