@@ -27,7 +27,7 @@ const PENDING_SECONDS = 60 * 60;
 
 // Non-breaking spaces keep "1234 Elo ↑25" on one line, so the narrow player cell never wraps past two.
 const eloLine = (after: number, change: number | null): string =>
-  `${after}\u00a0Elo${change !== null ? `\u00a0${eloArrow(change)}` : ""}`;
+  `${after}\u00a0Elo${change ? `\u00a0${eloArrow(change)}` : ""}`;
 
 // Rich rendering of a match result: header, scoreboard table, FACEIT footer.
 function buildResultBlocks(result: MatchResult): RichBlocks {

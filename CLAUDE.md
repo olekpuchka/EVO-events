@@ -25,7 +25,7 @@ constructs an LLM client, nothing outside `adapters/card-worker.ts` imports sato
 Nothing points back up either — `view/` imports no adapter and no handler. The sideways edges all run
 `adapters/*` → `view/`: `ai.ts` reaches `i18n.ts` for the fallback phrases, `prompt.ts` for what to
 ask and `phrase.ts` for judging the reply; `adapters/card.ts` reaches `view/card.ts` for the markup and
-its image placeholders, `card-worker.ts` for the card's size, the avatar's and the map's `src`.
+its image placeholders, `card-worker.ts` for the card's size, its `ZOOM`, the avatar's and the map's `src`.
 
 A phrase therefore crosses three modules, split by what makes each one change: `view/prompt.ts` is
 jokes and tone, `view/phrase.ts` is what may not ship, and `adapters/ai.ts` is only the call, the
@@ -713,7 +713,8 @@ element with children is `display:flex` — satori fails at render time otherwis
 it before then. `ResultRow` carries figures, not display text — `rating`, `swing`, `eloAfter`,
 `eloChange` — and both renderers print them through the same formatters in `view/card.ts`
 (`formatRating`, `formatSwing`, `eloArrow`), so the card and the fallback cannot disagree. They once
-did: a zero Elo change read `±0` on the card and nothing at all in the rich table.
+did: a zero Elo change read `±0` on the card and nothing at all in the rich table. Now neither
+prints one — the Elo alone says nothing moved.
 
 **One child per card, on purpose.** `@resvg/resvg-js` leaks native memory on every render that
 contains a raster image — ~6 MB a card, 1.25 GB after 200, and neither `gc()` nor `MALLOC_ARENA_MAX`
@@ -748,7 +749,7 @@ string), silently. The signature check matters here too: the CDN runs Cloudflare
 (`cf-polished`), which can serve WebP under a `.jpg` name, and that is the map trap again.
 
 **Each avatar is shrunk before satori sees it**, to exactly the pixels it is drawn at — `AVATAR` from
-`view/card.ts` times the worker's `ZOOM`. resvg samples an image without averaging, so a 1254 px avatar drawn at
+`view/card.ts` times `ZOOM`, which lives there too. resvg samples an image without averaging, so a 1254 px avatar drawn at
 112 px came out grainy with jagged edges. The worker draws it once at 4× and averages each 4×4 block
 of pixels itself, which matched a proper downscale. 1.22.1 took the same 16 samples as 16 `<use>`
 draws at sub-pixel offsets instead: each draw decoded the full-size avatar again, and the render
@@ -764,20 +765,27 @@ paths, never text, and the default scans the system's fonts on each construction
 100 MB a time on macOS. Measured on macOS with five 1254 px avatars: peak 199 MB and 0.5 s, against 373 MB
 and 2.0 s on 1.22.1. That is **not** a measurement in the image at the real limits — if the card starts
 falling back to the rich table, check the child for an OOM first. The avatar also
-takes ~70 px from the nickname: an 11-character nickname drops from 25 px to ~16.
+takes ~70 px from the nickname: an 11-character nickname drops from 25 px to ~17.
 
 **The map banner is bundled, not FACEIT's.** FACEIT serves map images at 428×212 only — the open API's
-`image_lg` and faceit.com alike — and the banner crops that to ~428×100 and draws it at 1600×380, so
-it posted visibly soft. `assets/maps/<game_map_id>.jpg` holds each map pre-cut to exactly 1600×380, so
-resvg draws it 1:1; `bundledMap` reads it by the stats' map id. The ten files cover every CS2
+`image_lg` and faceit.com alike — and the banner crops that to ~428×100 and draws it at 1532×376, so
+it posted visibly soft. `assets/maps/<game_map_id>.jpg` holds each map pre-cut to exactly 1532×376 —
+the banner inside its 1 px border, at `ZOOM` (2×) — so resvg draws it 1:1. **Resizing the banner
+means re-cutting every file**: resvg samples without averaging, so a map even 4% off its box goes
+soft, which is what the Season 10 inset did to the old 1600×380 cuts until they were re-cut; `bundledMap` reads it by the stats' map id. The ten files cover every CS2
 competitive map so far, current pool and rotated-out alike, so FACEIT's map image is not used at all: a
 map we don't ship gets the plain band, and the rich fallback carries no map.
 
 A new map means adding a file there (see `SOURCE`), cut the same way and saved as a real JPEG —
-several of the upstream `.png` files are WebP inside. Nothing checks the folder: the CI card smoke
-renders without a map, so a missing or unshipped file shows only as a plain band in the group.
+several of the upstream `.png` files are WebP inside. The CI card smoke checks every file is cut to
+`MAP_PX` — the banner's inner box at `ZOOM`, both exported from `view/card.ts` — so resizing the banner
+fails CI until the maps are re-cut. It renders only Mirage, though, so a *missing* file still shows
+only as a plain band in the group.
 
-Satori draws only the fonts it is handed, so DejaVu lives in `assets/`, which the Dockerfile copies.
+Satori draws only the fonts it is handed, so they live in `assets/`, which the Dockerfile copies. The
+card is set in **Geist**, FACEIT's typeface since Season 10 (December 2026); it covers every glyph the
+card prints, Ukrainian and arrows included. DejaVu, the font before it, was dropped rather than kept
+as a fallback: FACEIT nicknames are Latin letters, digits, `-` and `_`, so nothing could reach it.
 The card draws no emoji — FACEIT nicknames can't carry one — so there are no emoji images to ship.
 
 **The table is the point of the card.** Beside the avatar, the player cell is the nickname in bold, and under it the Elo
@@ -793,19 +801,21 @@ one base (`blend`), not left translucent: over the striped rows the card once ha
 came out a different shade on every other row.
 
 **The surfaces are FACEIT's too**: neutral near-black greys rather than the blue-grey the card first
-had, the table one flat panel split by thin horizontal lines only — no stripes, no column dividers, no
-outer border. The one vertical split is FACEIT's: the player column is a lighter block set off from
-the figures by a 4 px gap of the card's background (`SPLIT`), which the row rules stop at. A gap, not
-a line, and only there — the rating chips already set their own column apart. The column header is
-FACEIT's too: Title Case in bold light grey on a strip of its own, with the same gap under it; spaced
-capitals in dim grey were tried first. FACEIT's orange `#FF5500` appears once, as a 4 px edge under
-the banner; it is an accent, never a value colour. A negative swing is printed with a true minus `−`,
+had, the table one flat panel split by thin horizontal lines only — no stripes, no column dividers — and
+edged by a faint 1 px border, as Season 10 edges its panels. The one vertical split is FACEIT's: the player column is a lighter block set off from
+the figures by a 4 px gap of the card's background (`SPLIT`), which the row rules stop at. Since
+Season 10 the figures sit on the card's own background, so the gap reads against the player block
+alone. A gap, not a line, and only there — the rating chips already set their own column apart. The
+column header is FACEIT's too: Title Case in bold mid grey (`#A7A7A7`, its own header grey) on a strip
+of its own, with the same gap under it; spaced capitals in dim grey were tried first. FACEIT's orange `#FF5500` appears only on the banner — its
+border, and a 10% glow rising from its foot, both Season 10's; it is an accent, never a value colour.
+The glow is FACEIT's 16% turned down: at full strength it tinted every map orange. A negative swing is printed with a true minus `−`,
 as wide as the `+`, so the column lines up.
 
 Rating rows fade from 10% tint at the player edge to transparent at ADR, using gold from 1.80, green
 from 1.30, grey from 0.90 and the existing red below. Missing ratings stay untinted. The fade
 continues across the two panels with 6.6% opacity at their split; gold doubles both, 20% and 13.2%.
-Every displayed rating at 0.70 or below gets a sad poop SVG, not only the lowest — that left a second
+Every displayed rating at 0.70 or below gets a knocked-out poop SVG, not only the lowest — that left a second
 0.5 on the same card unmarked. The cutoff is absolute, so a lone rated row at 0.65 gets it too. MVP
 takes priority: a win topped by a 0.68 shows the star, not the poop. **Both
 badges sit on the avatar's bottom-right corner**, so the nickname keeps its whole line: beside the
@@ -813,15 +823,25 @@ nickname, a badge took 40 px and `TheR0gue0ne` was clipped to «TheR0gu…»; th
 was tried next and overflowed with a four-digit Elo. Row fades reuse the
 existing palette. Gold fades the rating's own orange-to-yellow across the player panel, then yellow
 across the figures, at double strength — any yellow at 10% reads olive on near-black, and the star's
-`best` faded muddy. Star shading and the poop outline are derived with `blend()`. The poop brown is
-the only new base colour.
+old `#F3B346` faded muddy. The star's stops and the poop's edge and highlights are derived with `blend()`. The poop
+brown and its tongue's pink are the only new base colours.
+
+The poop is drawn flat — one fill, a dark edge, a highlight on each tier — with ✖✖ eyes and
+its tongue out, picked from eight faces drawn for it. Both badges are 32 px: at 28 the ✖✖ and the
+star's highlight blurred into the avatar. A badge is read at that size or not at all, so its features
+are few and bold.
 
 The card’s figures have **one** green and red — FACEIT's own, `#6ADE43` and `#FF2727`, read from its
 scoreboard's styles — shared by the ratings, the score, the swing and the Elo arrows; the ratings
-briefly had a palette of their own, and two reds side by side read as a mistake. **Gold is two things
-on FACEIT, and so here**: a 1.80+ rating is an orange-to-yellow gradient (`#FF7601` → `#FCD529`)
-across its figure, bar and chip, sampled from a FACEIT chip; the MVP star uses `#F3B346` with a warm edge and a lighter upper highlight. The
-gradient figure is `background-clip:text`, which satori supports.
+briefly had a palette of their own, and two reds side by side read as a mistake. **Gold is one
+thing here**: a 1.80+ rating is an orange-to-yellow gradient (`#FF7601` → `#FCD529`, `GOLD`) across its
+figure, bar and chip, sampled from a FACEIT chip, and the MVP star is drawn in the same gradient, so the
+top rating and the star read as one family. FACEIT's own star is a flat `#F3B346`; ours was too, then
+was redrawn with depth — a soft shadow, a dark rim, a bevelled inner edge and gloss on its upper half —
+because a flat star over a photo read as a sticker. The shadow is a `feGaussianBlur` inside the badge's
+inline SVG, which resvg draws. Picked from a board that also tried a crown, a shield, a trophy, a medal,
+a laurel, sparkles, a shooting star and FACEIT's flat star. The gradient figure is `background-clip:text`,
+which satori supports.
 
 On a **win the highest FACEIT Rating gets a gold MVP star**, ties sharing it; a loss has none. The
 star is the whole mark — the MVP's row was once bold as well, which said it twice and crowded the
@@ -831,7 +851,7 @@ carrying the game handed the star to our best instead, which the FACEIT link bes
 That is why `mvp` is decided in `buildMatchResult`, the one place that sees the full team, and travels
 on `ResultRow`. The star is inline SVG, not a glyph: FACEIT's has rounded points, which a same-colour
 round-joined stroke gives and a font's ★ cannot. **Swing** is green or red by its sign; a zero
-(`+0.00%`) is grey, like an Elo `±0`. FACEIT leaves most swings white, and that was tried — white with
+(`+0.00%`) is grey. FACEIT leaves most swings white, and that was tried — white with
 red for a big drop, a ±2% band coloured both ways, gains alone in green — but every version lost the
 at-a-glance read of who gained and who lost. **ADR** is plain. No scoreboard from faceit.com, no
 Rating, Swing or KAST column and no MVP — the rich table's rule. KAST is the same scoreboard's
@@ -840,13 +860,18 @@ Rating, Swing or KAST column and no MVP — the rich table's rule. KAST is the s
 **There is no match header row** — the map banner is the header. The score is set at 92 px across a
 190 px banner, green for a win and red for a loss, with the team Elo pair small and bold under it
 (`1778 Elo vs 1650 Elo`, no brackets), each on a pill: ours outlined in the result's green or red,
-theirs in grey, so which is ours reads without knowing the order; the map is dimmed so the figures read on any map. Without a map
-the band is plain. A long nickname shrinks from 25 px to 15 px before an ellipsis clips it
+theirs in grey, so which is ours reads without knowing the order; the map is dimmed so the figures read on any map. The
+banner is a card of its own, inset with rounded corners, as Season 10's match room draws it. Without a
+map the band is plain. A long nickname shrinks from 25 px to 15 px before an ellipsis clips it
 (`nickSize`, `nickRoom`); the room is worked out from the player column's real width, which is far
 wider without Rating and Swing, less the avatar and its gap. It stays at 2.6 flex: narrowing it to fill the gap short nicknames
 leave was tried and dropped, as it shrank an 18-character nickname from 20 px to 16. The widths are
-DejaVu Sans Bold's by class of letter, tuned on real nicknames — `TheR0gue0ne` was clipped at 11
-characters by the first guess.
+Geist Bold's, measured from the font, in classes of nickname character (`NICK_EM`), each weighted at
+its widest member plus ~4% so the estimate never runs short — across 20,000 random nicknames it lands
+4–19% over. An estimate that runs short is the bug to avoid: the ellipsis clips a name that shrinking
+would have fitted. `TheR0gue0ne` was clipped at 11 characters by the first guess, and a first pass at
+Geist's widths averaged each class, which left `r` and `W` short. Left on DejaVu's wider figures after
+the font changed, the old values shrank `MATIMATE` to fit a width it never needed.
 
 All of that was settled against mocks in the group, and these were tried and dropped: level badges, an
 "MVP" text pill, the star beside the rating chip or beside the nickname, a ПЕРЕМОГА/ПОРАЗКА word, a
@@ -855,11 +880,18 @@ tinted pill or a chip round a player's Elo, filled ▲/▼, 🔥 on a 1.5, boldi
 (whatever the result), bolding the MVP's row, and marking the top ADR bold or gold — beside the MVP
 star, a gold ADR read as part of the MVP. Later: a FACEIT level gauge before the Elo, clutches won (as
 chips beside the nickname, then as a column), the score per half under the Elo pair, with or without
-an overtime count, and the match date in the caption.
+an overtime count, and the match date in the caption. With the Season 10 restyle: FACEIT's split score
+(`10 vs 13`, the winner's figure green and the loser's grey) and its teal team block behind the player
+column, which drowned the rating fade; the fade itself was dropped and restored; gains in swing left
+white, as FACEIT has it; and three ways to quiet the white rating chip — a fainter tint, no chip, an
+outline — before keeping FACEIT's own.
 
 **The rich table is the fallback**: a failed render (timeout, crash, missing font) sends it instead —
 after the one retry without avatars — so a post is never lost to the renderer. `npm run card:preview`
-writes a sample `card.html` and `card.png` to `card-preview/` on Mirage; `-- --map-id=<id>` picks
+writes a sample `card.html` and `card.png` to `card-preview/` on Mirage. Its five rows are one per
+rating tier — gold with the MVP star, green, white, red, and the poop under 0.70 — with a small swing,
+negative swings and an unmoved Elo among them, so one render shows every state a row can be in;
+`--loss` flips the result, and with it every Elo change to a loss, as on FACEIT. Keep it that way when a state is added. `-- --map-id=<id>` picks
 another bundled map and `-- --send=<chat id>` posts it with `BOT_TOKEN`. The preview stays offline
 and shows letter discs unless `-- --avatars` asks it to look the sample nicknames up on FACEIT —
 which is why `FaceitPlayer` declares `avatar`, though the bot itself reads it from the match roster.
@@ -886,10 +918,13 @@ the Dockerfile). `npm outdated` will keep offering 26.x; taking it would typeche
 runtime doesn't have, and `node:sqlite` is exactly the kind of still-moving API where that bites.
 Bump it only when all three Node pins move, and move them together.
 
-`fflate` is **overridden** to 0.7.5 in `package.json`. satori pins it to exactly 0.7.3, which carries
-a ZIP64 infinite-loop advisory, and Dependabot's only fix was to downgrade satori. The card never
-unzips anything, but the override closes the alert on the same patch line satori expects. Drop it
-once a satori release requires 0.7.5 or later on its own.
+**A satori update is a layout change until proven otherwise**: it draws the card, and its 0.x minors
+change how CSS resolves. Render the samples before and after and compare them pixel for pixel; a
+typecheck and the CI smoke both pass on a card that has moved. 0.64 computed the default line height
+differently and shrank every row by 2 px with nothing else to show for it, which is why the card pins
+`line-height: 1.3` — Geist's own, from its metrics — rather than leaving "normal" to the version. The
+same update dropped the `fflate` override: satori pinned 0.7.3, which carried a ZIP64 advisory, until
+0.64.1 required 0.7.5 itself.
 
 ## CI
 
@@ -907,7 +942,9 @@ refused, and the anonymous one follows. A signed-in status 0 throws rather than 
 so a broken signed-in session fails it. `.github/ci/card-smoke.cjs` then renders a card offline inside the container — resvg is
 native as well, and its glibc build and the fonts in `assets/` are only proven there. One row carries a
 raster avatar (a bundled map stands in) and the other the letter disc, so both cell shapes are drawn,
-one with the MVP star and the other with the poop pinned to it.
+one with the MVP star and the other with the poop pinned to it, under a bundled map and the team Elo
+pair, so the banner is drawn as posts have it. Before rendering it checks every bundled
+map is exactly `MAP_PX`, since a map off the banner's pixels draws soft and nothing else would say so.
 Any `[card]` error log fails it: `renderCard`'s retry would otherwise hand back an avatar-less card and
 pass CI while every card in the group lost its avatars.
 

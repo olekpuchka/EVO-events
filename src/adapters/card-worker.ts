@@ -6,7 +6,7 @@ import { crc32, deflateSync } from "node:zlib";
 import satori from "satori";
 import { html } from "satori-html";
 import { Resvg } from "@resvg/resvg-js";
-import { CARD_WIDTH, AVATAR, MAP_SRC } from "../view/card.ts";
+import { CARD_WIDTH, AVATAR, MAP_SRC, ZOOM } from "../view/card.ts";
 
 const ASSETS = new URL("../../assets/", import.meta.url);
 const asset = (path: string): Buffer => readFileSync(new URL(path, ASSETS));
@@ -36,8 +36,7 @@ function swapImages(node: Node): void {
   }
 }
 
-// The PNG is drawn at this multiple of the markup; an avatar is shrunk to the pixels it fills.
-const ZOOM = 2;
+// An avatar is shrunk to the pixels it fills once the card is drawn at ZOOM.
 const AVATAR_PX = AVATAR * ZOOM;
 
 // satori hands resvg paths, never text, so resvg needs no fonts — left on, every `new Resvg` scans the
@@ -115,8 +114,8 @@ swapImages(tree);
 const svg = await satori(tree as Parameters<typeof satori>[0], {
   width: CARD_WIDTH,
   fonts: [
-    { name: "DejaVu", data: asset("fonts/DejaVuSans.ttf"), weight: 400 },
-    { name: "DejaVu", data: asset("fonts/DejaVuSans-Bold.ttf"), weight: 700 },
+    { name: "Geist", data: asset("fonts/Geist-Regular.ttf"), weight: 400 },
+    { name: "Geist", data: asset("fonts/Geist-Bold.ttf"), weight: 700 },
   ],
 });
 
