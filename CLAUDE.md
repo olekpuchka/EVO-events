@@ -736,6 +736,11 @@ disagree. The check reads only the signature, so a file that starts right but wo
 the render; a failed render with avatars is therefore **retried once without them**, map kept, before
 the rich table. That retry covers an avatar-driven OOM as well, at the cost of a second child.
 
+**The canvas is painted `COLOR.bg` before the card** (resvg's `background`). satori sizes the card to
+its content, which lands on a fractional height — 717.40625 px is typical — so the PNG's last pixel
+row came out partly transparent (alpha 64). Telegram flattens transparency onto white when it
+re-encodes a photo, and every card posted with a thin white line along its bottom edge.
+
 The worker reports its own crash as one `Name: message` line. Node's default report opens with the
 throwing source line, and satori ships minified on a single 64 KB line — the parent logged that and
 never saw the error.
