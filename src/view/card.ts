@@ -199,7 +199,7 @@ function banner(result: MatchResult, withMap: boolean): string {
   const ground = withMap
     ? `<img src="${MAP_SRC}" style="width:${inner}px;height:${innerHeight}px;object-fit:cover"/>`
     : `<div style="display:flex;width:${inner}px;height:${innerHeight}px;background:${COLOR.strip}"></div>`;
-  return `<div style="display:flex;position:relative;margin:${INSET}px ${INSET}px 0;width:${w}px;height:${MAP_HEIGHT}px;border-radius:16px;overflow:hidden;` +
+  return `<div style="display:flex;position:relative;margin:${INSET}px ${INSET}px 0;width:${w}px;height:${MAP_HEIGHT}px;box-sizing:border-box;border-radius:16px;overflow:hidden;` +
     `border:${EDGE}px solid ${tint(COLOR.accent, 0.7)}">${ground}${overlay}</div>`;
 }
 

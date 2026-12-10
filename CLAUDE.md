@@ -772,7 +772,9 @@ takes ~70 px from the nickname: an 11-character nickname drops from 25 px to ~17
 it posted visibly soft. `assets/maps/<game_map_id>.jpg` holds each map pre-cut to exactly 1532×376 —
 the banner inside its 1 px border, at `ZOOM` (2×) — so resvg draws it 1:1. **Resizing the banner
 means re-cutting every file**: resvg samples without averaging, so a map even 4% off its box goes
-soft, which is what the Season 10 inset did to the old 1600×380 cuts until they were re-cut; `bundledMap` reads it by the stats' map id. The ten files cover every CS2
+soft, which is what the Season 10 inset did to the old 1600×380 cuts until they were re-cut. The
+banner is `box-sizing:border-box`: satori sizes boxes as content-box, so its 1 px border once sat
+outside the given width, which left a 2 px dark gap between the map and the border on the right and bottom, and made the banner 2 px wider than the table; `bundledMap` reads it by the stats' map id. The ten files cover every CS2
 competitive map so far, current pool and rotated-out alike, so FACEIT's map image is not used at all: a
 map we don't ship gets the plain band, and the rich fallback carries no map.
 
