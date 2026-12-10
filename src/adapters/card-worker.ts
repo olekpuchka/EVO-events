@@ -6,7 +6,7 @@ import { crc32, deflateSync } from "node:zlib";
 import satori from "satori";
 import { html } from "satori-html";
 import { Resvg } from "@resvg/resvg-js";
-import { CARD_WIDTH, AVATAR, MAP_SRC, ZOOM } from "../view/card.ts";
+import { CARD_WIDTH, AVATAR, COLOR, MAP_SRC, ZOOM } from "../view/card.ts";
 
 const ASSETS = new URL("../../assets/", import.meta.url);
 const asset = (path: string): Buffer => readFileSync(new URL(path, ASSETS));
@@ -119,4 +119,5 @@ const svg = await satori(tree as Parameters<typeof satori>[0], {
   ],
 });
 
-process.stdout.write(new Resvg(svg, { ...RESVG, fitTo: { mode: "zoom", value: ZOOM } }).render().asPng());
+// satori sizes the card to a fractional height, so the last pixel row is part-transparent: Telegram flattens it to white.
+process.stdout.write(new Resvg(svg, { ...RESVG, background: COLOR.bg, fitTo: { mode: "zoom", value: ZOOM } }).render().asPng());
