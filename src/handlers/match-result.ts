@@ -55,14 +55,15 @@ export async function buildMatchResult(
 
   // Display rows, by rating desc. Unrated players sink; ADR breaks ties, and orders all when unrated.
   const ratingOf = (p: FaceitStatPlayer): number => board?.get(p.player_id)?.rating ?? -Infinity;
-  const adrOf = (p: FaceitStatPlayer): number => Number(p.player_stats?.ADR ?? 0);
-  // The MVP is judged on the full team: a non-member topping it, or anyone unrated, means no star on the card.
-  const teamRatings = ourTeam.players.flatMap(p => { const r = board?.get(p.player_id); return r ? [round2(r.rating)] : []; });
-  const mvpRating = won && teamRatings.length === ourTeam.players.length ? Math.max(...teamRatings) : null;
+  const adrOf = (p: FaceitStatPlayer): number => Number(p.player_stats?.ADR) || 0;
+  const byRating = (a: FaceitStatPlayer, b: FaceitStatPlayer): number => ratingOf(b) - ratingOf(a) || adrOf(b) - adrOf(a);
+  // One MVP, judged unrounded on the full team: a non-member topping it, or anyone unrated, means no star.
+  const allRated = ourTeam.players.every(p => board?.has(p.player_id));
+  const mvpId = won && allRated ? [...ourTeam.players].sort(byRating)[0]?.player_id : undefined;
   const ourFaction = Object.values(matchDetails.teams ?? {}).find(f => f.roster?.some(p => registeredIds.has(p.player_id)));
   const avatarOf = new Map(ourFaction?.roster?.map(p => [p.player_id, p.avatar || null]));
   const resultRows: ResultRow[] = registered
-    .sort((a, b) => ratingOf(b) - ratingOf(a) || adrOf(b) - adrOf(a))
+    .sort(byRating)
     .map(p => {
       const s = p.player_stats ?? {};
       const r = board?.get(p.player_id);
@@ -75,7 +76,7 @@ export async function buildMatchResult(
         kast: r?.kast != null ? Math.round(r.kast * 100) : null,
         eloAfter: r?.elo?.after ?? null,
         eloChange: r?.elo?.change ?? null,
-        mvp: r !== undefined && round2(r.rating) === mvpRating,
+        mvp: p.player_id === mvpId,
         avatar: avatarOf.get(p.player_id) ?? null,
       };
     });

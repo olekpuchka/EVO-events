@@ -188,7 +188,7 @@ export interface ResultRow {
   // Elo after the match, and the match's change.
   eloAfter: number | null;
   eloChange: number | null;
-  // Top rating on our whole team, linked or not, on a win. Ties share it.
+  // Top rating on our whole team, linked or not, on a win, unrounded; ADR breaks a tie.
   mvp: boolean;
   // FACEIT avatar URL from the match roster; null when the player has none.
   avatar: string | null;

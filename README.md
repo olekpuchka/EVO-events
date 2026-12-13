@@ -35,8 +35,9 @@ teams' average Elo after the match as FACEIT's scoreboard shows it (ours outline
 colour), and a table sorted by FACEIT rating — each player with their FACEIT avatar (or their
 initial, without one), their Elo and that match's change (↑25 / ↓23, nothing when it didn't move), their rating (gold from
 1.80, green from 1.30, white from 0.90, red below) and swing, and their K/D/A, ADR and KAST. On a win the
-team's top rating gets a gold MVP star on their avatar, in the same orange-to-yellow as a 1.80+ rating — judged across all five, so a teammate from outside the group
-topping it means no star. Rows have a subtle rating-coloured tint fading toward ADR — 10%, or 20% for a gold
+team's top rating gets a gold MVP star on their avatar, in the same orange-to-yellow as a 1.80+ rating.
+Only one player gets it: ratings are compared unrounded, and ADR breaks an exact tie. It is judged
+across all five, so a teammate from outside the group topping it means no star. Rows have a subtle rating-coloured tint fading toward ADR — 10%, or 20% for a gold
 rating, which fades FACEIT's orange to yellow.
 Every displayed player rated 0.70 or below gets a knocked-out poop on the avatar, even when no one else on
 the card has a rating; MVP takes priority. The FACEIT link rides in the caption. If the picture
