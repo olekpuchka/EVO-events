@@ -57,9 +57,9 @@ export async function searchPlayers(nickname: string, limit = 5): Promise<Faceit
   return data?.items ?? [];
 }
 
-// No retries by default, for `/faceit`: backoff would be dead air for someone watching.
-export function getPlayerById(playerId: string, { retries = 0 }: { retries?: number } = {}): Promise<FaceitPlayer | null> {
-  return faceitGet<FaceitPlayer>(`${BASE}/players/${encodeURIComponent(playerId)}`, { retries });
+// No retries, for `/faceit`: backoff would be dead air for someone watching.
+export function getPlayerById(playerId: string): Promise<FaceitPlayer | null> {
+  return faceitGet<FaceitPlayer>(`${BASE}/players/${encodeURIComponent(playerId)}`, { retries: 0 });
 }
 
 export async function getRecentMatches(playerId: string, limit = 5): Promise<FaceitHistoryItem[]> {
@@ -273,10 +273,10 @@ export async function getMatchScoreboard(matchId: string): Promise<Map<string, S
       if (typeof rating !== "number" || typeof swing !== "number") continue;
       // `elo` is from before the match, so after it is the sum.
       const elo = typeof p.elo === "number" && typeof p.elo_delta === "number"
-        ? { before: p.elo, after: p.elo + p.elo_delta, change: p.elo_delta }
+        ? { after: p.elo + p.elo_delta, change: p.elo_delta }
         : null;
       const kast = typeof p.stats?.kast === "number" ? p.stats.kast : null;
-      lines.set(p.player_id, { rating, swing, kast, elo, calibrating: p.is_calibrating === true });
+      lines.set(p.player_id, { rating, swing, kast, elo });
     }
   }
   // Players listed but nobody rated is the other shape of a board still being computed.

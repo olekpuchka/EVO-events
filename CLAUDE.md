@@ -429,8 +429,6 @@ value saved per member. It was approximate — matches finished inside one poll 
 so the first posted carried the whole swing — and it needed a save rule for every path: posted,
 skipped solo, held on a failed fetch, and pending behind another match. The scoreboard's exact
 per-match change made all of it redundant, and it was removed rather than kept as a fallback. The
-one live read left is a calibrating player's profile Elo, for the team average only — see **Rating
-and swing** — and it saves nothing. The
 `faceit_elo` column it lived in stays in the `CREATE` — see **Schema** — but nothing reads or
 writes it.
 
@@ -495,7 +493,7 @@ silently, which was judged better than shipping it without figures. The limit is
 30s per IP**, and a catch-up poll of ten matches hit it on the sixth. A 429 therefore waits out the
 `Ratelimit-Retry-After` it carries (plus a second, capped at 30s) and tries again, up to three
 times — the poll runs in the background, and since the baseline was removed this is the only
-source of per-player Elo (a calibrating player's profile Elo feeds the team average, never a row).
+source of per-player Elo.
 The fetch also runs **after** the `MIN_PLAYERS` gate, so a solo match
 spends nothing from it. Swing is shown in percentage points; both it and rating are rounded to two places.
 
@@ -640,20 +638,20 @@ into* the match — checked across three consecutive matches, where each `elo + 
 next one's `elo` — and `elo_delta` is that match's exact change. The post shows `elo + elo_delta`
 with the change as the arrow; a player the scoreboard has no Elo for gets no Elo line.
 
-**The team Elo is the same scoreboard's**: each team's average `elo` going in, shown only when every
-player on that team has one. The exception is a player still **calibrating** (`is_calibrating`, their
-placement matches): the scoreboard carries no Elo for them at all — one such player in the opposing
-lobby used to blank both figures. Their profile's **current** Elo (`getPlayerById`) stands in
-instead. It is read when the post is built, so it already counts this match — and any placement games
-since, for a post held back by a catch-up poll or a Cloudflare retry — and it is provisional, so it
-is less exact than the rest of the average; leaving them out was tried first and judged less real — on the match that prompted it, a
-1157 left out read the team as 2037 instead of 1861. A player with no profile Elo, or a failed
-fetch, is left out of the average rather than hiding the pair. Any other missing Elo still drops
-the pair. It used to be the open API match details' `stats.rating`, which is not
-an average of anything — on one match it read 1963 and 1977 against true averages of 1863 and 1877,
-with the teams' order flipped, and no mean, power mean or trimmed mean fitted both. It sits beside
-`winProbability`, so it is most likely FACEIT's matchmaking figure. Don't go back to it: the banner
-would contradict the rows under it.
+**The team Elo is the same scoreboard's, computed as FACEIT's scoreboard page shows it**: each team's
+average Elo **after** the match (`elo + elo_delta`), over the players that have both. Anyone without a
+change — a player in placement, or one finishing it (`elo` with no `elo_delta`) — is simply left out;
+the pair drops when a team has nobody left. A player **missing from the board** — not rated yet, so
+`getMatchScoreboard` skipped their line — is not the same thing: their Elo is unknown, not absent, and
+averaging the rest would ship a skewed figure that no later poll corrects, so it drops the pair.
+
+The rule was reverse-engineered from one match (2050 vs 1829 on the page, reproduced exactly), so the
+rounding — `Math.round` here — is unconfirmed for a `.5`. Two other rules came before it, and both
+disagreed with the page. The average Elo *going in*, with a calibrating player's profile Elo standing
+in, read 1877 vs 1762, and blanked the pair on a player with `elo` but no `elo_delta`. The open API
+match details' `stats.rating` read 1992 vs 1888; it is not an average of anything — on another match
+it read 1963 and 1977 with the teams' order flipped, and no mean fitted both — and it sits beside
+`winProbability`, so it is most likely the matchmaking figure. Don't go back to either.
 
 The library loads a Go shared object through koffi. Since 2.2 it looks for
 `os.tmpdir()/tls-client-<package version>-linux-amd64.so` on Linux x64 and, if missing, downloads
