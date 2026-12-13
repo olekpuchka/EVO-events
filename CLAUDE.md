@@ -848,10 +848,14 @@ inline SVG, which resvg draws. Picked from a board that also tried a crown, a sh
 a laurel, sparkles, a shooting star and FACEIT's flat star. The gradient figure is `background-clip:text`,
 which satori supports.
 
-On a **win the highest FACEIT Rating gets a gold MVP star**, ties sharing it; a loss has none. The
-star is the whole mark — the MVP's row was once bold as well, which said it twice and crowded the
-right-hand figures against the panel edge. The top is taken across **our whole team**, members of the
-group or not, and the star is drawn only when a member holds it — judged on our rows alone, a random
+On a **win the highest FACEIT Rating gets a gold MVP star**; a loss has none. There is always
+**one** MVP, as on FACEIT, and it is judged on the **unrounded** rating. Judged on the two places the
+card prints, keywaq9's 1.2842 and IceEyes' 1.2834 both read 1.28 and both got the star, where FACEIT's
+room starred one. How FACEIT settles an exact tie is unknown, so ours goes to the higher ADR — our
+choice, the order the rows are drawn in — and past that to FACEIT's roster order. The star is the
+whole mark — the MVP's row was once bold as well, which said it twice and crowded the right-hand
+figures against the panel edge. The top is taken across **our whole team**, members of the group or
+not, and the star is drawn only when a member holds it — judged on our rows alone, a random
 carrying the game handed the star to our best instead, which the FACEIT link beside it contradicts.
 That is why `mvp` is decided in `buildMatchResult`, the one place that sees the full team, and travels
 on `ResultRow`. The star is inline SVG, not a glyph: FACEIT's has rounded points, which a same-colour
