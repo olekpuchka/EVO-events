@@ -123,7 +123,6 @@ export interface FaceitScoreboard {
           player_id: string;
           elo?: number | null;
           elo_delta?: number | null;
-          is_calibrating?: boolean;
           stats?: { faceit_rating?: number; faceit_rating_swing?: number; kast?: number };
         }[];
       }[];
@@ -132,13 +131,12 @@ export interface FaceitScoreboard {
 }
 
 // One player's line from that scoreboard. Swing and KAST are fractions, not percentages; `elo` is
-// null when the scoreboard carries no Elo for them — always so while `calibrating`.
+// null unless the scoreboard carries both `elo` and `elo_delta` for them.
 export interface ScoreboardLine {
   rating: number;
   swing: number;
   kast: number | null;
-  elo: { before: number; after: number; change: number } | null;
-  calibrating: boolean;
+  elo: { after: number; change: number } | null;
 }
 
 /* ── Birthday phrases ───────────────────────────────────────────────────────

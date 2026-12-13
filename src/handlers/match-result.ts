@@ -1,8 +1,8 @@
 // Finished FACEIT match → the MatchResult both renderers draw. Apart from results.ts because it
 // imports no database, so scripts/card-preview.ts can build a real match through it.
 
-import { getMatchDetails, getMatchScoreboard, getPlayerById, ChallengeError, ScoreboardNotReadyError } from "../adapters/faceit.ts";
-import type { FaceitMatchStats, FaceitStatPlayer, EloPair, ResultRow, MatchResult } from "../types.ts";
+import { getMatchDetails, getMatchScoreboard, ChallengeError, ScoreboardNotReadyError } from "../adapters/faceit.ts";
+import type { FaceitMatchStats, FaceitStatPlayer, ResultRow, MatchResult } from "../types.ts";
 
 // A match posts only if this many of us were on our team.
 const MIN_PLAYERS = 2;
@@ -82,28 +82,16 @@ export async function buildMatchResult(
 
   const mapId = round.round_stats?.Map || null;
 
-  // Elo going in, from the scoreboard; a calibrating player has none, so their profile's current one stands in.
-  // undefined — no Elo and not calibrating — drops the pair; null — calibrating, none found — is skipped.
-  const eloBeforeOf = async (p: FaceitStatPlayer): Promise<number | null | undefined> => {
-    const line = board?.get(p.player_id);
-    if (line?.elo) return line.elo.before;
-    if (!line?.calibrating) return undefined;
-    const player = await getPlayerById(p.player_id, { retries: 2 }).catch(err => {
-      console.error(`[faceit] calibrating Elo fetch failed for ${p.nickname}:`, (err as Error).message);
-      return null;
-    });
-    return player?.games?.cs2?.faceit_elo ?? null;
+  // Each team's average Elo after the match, as faceit.com's scoreboard shows it: a listed player without a change
+  // is left out; one missing from the board (not rated yet) drops the pair rather than skew it.
+  const teamElo = (players: FaceitStatPlayer[] = []): number | null => {
+    const lines = players.map(p => board?.get(p.player_id));
+    if (lines.includes(undefined)) return null;
+    const after = lines.flatMap(l => l?.elo ? [l.elo.after] : []);
+    return after.length ? Math.round(after.reduce((a, b) => a + b) / after.length) : null;
   };
-
-  // Each team's average Elo going in.
-  const teamElo = async (players: FaceitStatPlayer[] = []): Promise<number | null> => {
-    const elos = await Promise.all(players.map(eloBeforeOf));
-    if (elos.includes(undefined)) return null;
-    const before = elos.filter((e): e is number => e != null);
-    return before.length ? Math.round(before.reduce((a, b) => a + b) / before.length) : null;
-  };
-  const [ourElo, theirElo] = await Promise.all([teamElo(ourTeam.players), teamElo(theirTeam?.players)]);
-  const elo: EloPair | null = ourElo !== null && theirElo !== null ? { ours: ourElo, theirs: theirElo } : null;
+  const ours = teamElo(ourTeam.players), theirs = teamElo(theirTeam?.players);
+  const elo = ours !== null && theirs !== null ? { ours, theirs } : null;
 
   return { won, ourScore, theirScore, elo, mapId, matchId, rows: resultRows, scoreboardProblem, scoreboardPending };
 }
