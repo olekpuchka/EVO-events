@@ -340,6 +340,11 @@ no migration step. Adding a column to an existing table therefore does **not** r
 needs a migration guard written first. This is why the FACEIT nickname is fetched live rather than
 stored.
 
+Removing a column is the safe direction: once no statement names it, an older `members.db` still
+carrying it works unchanged, so it comes out of the `CREATE` with no guard. Drop it from the volume by
+hand (`ALTER TABLE … DROP COLUMN`) if at all — `faceit_elo` and a hand-added `faceit_nickname` went
+that way.
+
 The database is deliberately never closed. SQLite auto-checkpoints the WAL every 1000 pages, so it
 self-caps near 4MB unaided; closing on shutdown would race the FACEIT poll and the scheduler tick,
 which both outlive `bot.stop()` and would then throw on a finalized statement mid-write. An
@@ -428,9 +433,8 @@ else. There used to be a stored baseline: live Elo from `getPlayerById`, diffed 
 value saved per member. It was approximate — matches finished inside one poll shared one live value,
 so the first posted carried the whole swing — and it needed a save rule for every path: posted,
 skipped solo, held on a failed fetch, and pending behind another match. The scoreboard's exact
-per-match change made all of it redundant, and it was removed rather than kept as a fallback. The
-`faceit_elo` column it lived in stays in the `CREATE` — see **Schema** — but nothing reads or
-writes it.
+per-match change made all of it redundant, and it was removed rather than kept as a fallback, and
+its `faceit_elo` column with it (see **Schema** for why a leftover column is harmless).
 
 Matches post **oldest first**. They were sorted by member count first, but only so that the squad
 match would own a swing it shared with a solo game — a question exact per-match Elo no longer asks.
