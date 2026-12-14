@@ -42,8 +42,6 @@ db.exec(`
     last_name TEXT,
     notifications_enabled INTEGER NOT NULL DEFAULT 1,
     faceit_player_id  TEXT,
-    -- Unused: the old Elo-delta baseline. Kept so this matches databases already on the volume.
-    faceit_elo        INTEGER,
     PRIMARY KEY (chat_id, user_id)
   )
 `);
