@@ -11,7 +11,7 @@ import type { SeasonTallyRow } from "../types.ts";
 type Label = string | ((...args: any[]) => string);
 
 // Closes every /shitters board, picture and text alike; HTML, as both are sent with parse_mode HTML.
-const SHITTERS_VIDEO = `🔗 Зарядитися <a href="https://www.youtube.com/watch?v=oonNOLjvQh8">бодрістю</a>`;
+const SHITTERS_VIDEO = `🔗 Зарядитися <a href="https://www.youtube.com/shorts/Y7t9qNaYCGg">бодрістю</a>`;
 
 // What the /shitters board's figures mean, under the text board and the picture alike.
 const legend = (max: string): string =>
