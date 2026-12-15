@@ -1,11 +1,11 @@
-// Result card rendering: runs card-worker.ts in a child process and returns its PNG.
-// A child per card keeps the renderer's memory out of the bot — see **Result card** in CLAUDE.md.
+// Result card and /shitters board rendering: runs card-worker.ts in a child process and returns its PNG.
+// A child per render keeps the renderer's memory out of the bot — see **Result card** in CLAUDE.md.
 
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { cardMarkup, MAP_SRC, avatarSrc } from "../view/card.ts";
-import type { MatchResult } from "../types.ts";
+import { cardMarkup, boardMarkup, MAP_SRC, avatarSrc } from "../view/card.ts";
+import type { MatchResult, SeasonTallyRow } from "../types.ts";
 
 const WORKER = fileURLToPath(new URL("./card-worker.ts", import.meta.url));
 const MAPS = new URL("../../assets/maps/", import.meta.url);
@@ -38,13 +38,26 @@ export function renderCard(result: MatchResult, map: Uint8Array | null, avatars:
     if (uri) images[src] = uri;
     else console.error(`[card] ${src} dropped: not JPEG or PNG`);
   }
-  const run = queue.then(async () => {
+  return enqueue("card", async () => {
     const png = await renderOnce(cardMarkup(result, src => src in images), images);
     if (png || Object.keys(images).every(src => src === MAP_SRC)) return png;
     // A corrupt avatar or a memory spike from them fails the whole card; one retry without them keeps it.
     console.error("[card] retrying without avatars");
     const mapOnly: Record<string, string> = MAP_SRC in images ? { [MAP_SRC]: images[MAP_SRC]! } : {};
     return renderOnce(cardMarkup(result, src => src in mapOnly), mapOnly);
+  });
+}
+
+// The /shitters board as PNG bytes, or null on any failure — the caller falls back to text.
+export function renderBoard(season: string, rows: SeasonTallyRow[]): Promise<Uint8Array | null> {
+  return enqueue("board", () => renderOnce(boardMarkup(season, rows), {}));
+}
+
+// Runs a render after every earlier one; a job that throws (bad markup) resolves null and leaves the queue intact.
+function enqueue(what: string, job: () => Promise<Uint8Array | null>): Promise<Uint8Array | null> {
+  const run = queue.then(job).catch(err => {
+    console.error(`[card] ${what} markup failed:`, (err as Error).message);
+    return null;
   });
   queue = run;
   return run;

@@ -2,13 +2,33 @@
 // imports no database, so scripts/card-preview.ts can build a real match through it.
 
 import { getMatchDetails, getMatchScoreboard, ChallengeError, ScoreboardNotReadyError } from "../adapters/faceit.ts";
-import type { FaceitMatchStats, FaceitStatPlayer, ResultRow, MatchResult } from "../types.ts";
+import type { FaceitMatchStats, FaceitStatPlayer, FaceitTeam, ResultRow, MatchResult, RatedRow, ScoreboardLine } from "../types.ts";
 
 // A match posts only if this many of us were on our team.
-const MIN_PLAYERS = 2;
+export const MIN_PLAYERS = 2;
+
+// A board faceit.com is still filling in is waited on this long after the match: by the post, and for /shitters.
+export const PENDING_SECONDS = 60 * 60;
 
 // Rounded to 2 places; toFixed alone takes 1.005 to "1.00".
 const round2 = (n: number): number => Math.round(Number((n * 100).toPrecision(12))) / 100;
+
+// Who counts as us on a team — the one rule behind our side, the post's gate and the squad flag.
+const linkedPlayers = (team: FaceitTeam, ids: Set<string>): FaceitStatPlayer[] => team.players.filter(p => ids.has(p.player_id));
+
+// Every linked player's rating on the board, either side, squad by the post's rule per team; `linked`
+// counts them all, so fewer rows than that means someone is unrated.
+export function linkedRatings(stats: FaceitMatchStats, ids: Set<string>, board: Map<string, ScoreboardLine> | null): { rows: RatedRow[]; linked: number } {
+  const ours = (stats.rounds?.[0]?.teams ?? []).flatMap(team => {
+    const linked = linkedPlayers(team, ids);
+    return linked.map(p => ({ p, squad: linked.length >= MIN_PLAYERS }));
+  });
+  const rows = ours.flatMap(({ p, squad }) => {
+    const line = board?.get(p.player_id);
+    return line ? [{ playerId: p.player_id, nickname: p.nickname, rating: round2(line.rating), squad }] : [];
+  });
+  return { rows, linked: ours.length };
+}
 
 export async function buildMatchResult(
   stats: FaceitMatchStats,
@@ -17,23 +37,20 @@ export async function buildMatchResult(
 ): Promise<MatchResult | null> {
   const round = stats.rounds?.[0];
   if (!round) return null;
-  let ourTeam = null, theirTeam = null;
-
-  for (const team of round.teams ?? []) {
-    if (team.players.some(p => registeredIds.has(p.player_id))) ourTeam = team;
-    else theirTeam = team;
-  }
-  if (!ourTeam) return null;
+  // Ours is the side with the most of us, so a lone member on the other side can't take it.
+  const [mine, other] = (round.teams ?? []).map(team => ({ team, linked: linkedPlayers(team, registeredIds) }))
+    .sort((a, b) => b.linked.length - a.linked.length);
+  if (!mine?.linked.length) return null;
+  const ourTeam = mine.team, theirTeam = other?.team ?? null;
+  const registered = mine.linked;
 
   const theirScore = theirTeam?.team_stats?.["Final Score"] ?? "?";
 
   const won = ourTeam.team_stats?.["Team Win"] === "1";
   const ourScore = ourTeam.team_stats?.["Final Score"] ?? "?";
 
-  const registered = ourTeam.players.filter(p => registeredIds.has(p.player_id));
-
-  // Counted from the stats: a failed history call would undercount. Gated before the scoreboard
-  // fetch, so a solo game spends none of faceit.com's rate limit.
+  // Counted from the stats: a failed history call would undercount. Gated before the details and
+  // scoreboard fetches; a solo game's one scoreboard request is recordRatings', for /shitters.
   if (registered.length < MIN_PLAYERS) return null;
 
   // Details (roster avatars) only for a match that will post; unavailable, it is never posted.
@@ -60,7 +77,9 @@ export async function buildMatchResult(
   // One MVP, judged unrounded on the full team: a non-member topping it, or anyone unrated, means no star.
   const allRated = ourTeam.players.every(p => board?.has(p.player_id));
   const mvpId = won && allRated ? [...ourTeam.players].sort(byRating)[0]?.player_id : undefined;
-  const ourFaction = Object.values(matchDetails.teams ?? {}).find(f => f.roster?.some(p => registeredIds.has(p.player_id)));
+  // Matched on our team's members, not any of us: a lone member on the other side would pick theirs.
+  const ourIds = new Set(registered.map(p => p.player_id));
+  const ourFaction = Object.values(matchDetails.teams ?? {}).find(f => f.roster?.some(p => ourIds.has(p.player_id)));
   const avatarOf = new Map(ourFaction?.roster?.map(p => [p.player_id, p.avatar || null]));
   const resultRows: ResultRow[] = registered
     .sort(byRating)
@@ -94,5 +113,6 @@ export async function buildMatchResult(
   const ours = teamElo(ourTeam.players), theirs = teamElo(theirTeam?.players);
   const elo = ours !== null && theirs !== null ? { ours, theirs } : null;
 
-  return { won, ourScore, theirScore, elo, mapId, matchId, rows: resultRows, scoreboardProblem, scoreboardPending };
+  const ratings = linkedRatings(stats, registeredIds, board).rows;
+  return { won, ourScore, theirScore, elo, mapId, matchId, rows: resultRows, ratings, scoreboardProblem, scoreboardPending };
 }

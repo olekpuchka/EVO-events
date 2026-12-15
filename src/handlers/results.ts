@@ -2,16 +2,17 @@
 // handlers.ts because it changes for entirely different reasons — FACEIT's API shape rather than
 // Telegram UX — and shares no state with the event lifecycle.
 
-import { getFaceitMembers, hasPostedMatch, markMatchPosted } from "../adapters/db.ts";
+import { getFaceitMembers, hasPostedMatch, markMatchPosted, saveMatchRatings } from "../adapters/db.ts";
 import { FACEIT_POLL_MINUTES } from "../config.ts";
 import { getRecentMatches, getMatchStats, getMatchDetails, getAvatar, matchRoomUrl } from "../adapters/faceit.ts";
-import { buildMatchResult } from "./match-result.ts";
+import { buildMatchResult, PENDING_SECONDS } from "./match-result.ts";
+import { recordRatings } from "./shitters.ts";
 import { renderCard, bundledMap } from "../adapters/card.ts";
 import { cardCaption, eloArrow, eloPairText, formatKast, formatRating, formatSwing } from "../view/card.ts";
 import { t } from "../view/i18n.ts";
 import { InputFile, type Api } from "grammy";
 import type { RichText, RichBlockTableCell } from "@grammyjs/types";
-import type { ResultRow, MatchResult } from "../types.ts";
+import type { ResultRow, MatchResult, FaceitMatchStats } from "../types.ts";
 
 // The exact block-array type sendRichMessage accepts, so buildResultBlocks stays in sync with grammy.
 type RichBlocks = NonNullable<NonNullable<Parameters<Api["sendRichMessage"]>[1]>["blocks"]>;
@@ -21,9 +22,6 @@ const WINDOW_SECONDS = 24 * 60 * 60;
 
 // Matches already held once for a failed scoreboard, by chat; the next poll posts them without figures.
 const heldOnce = new Set<string>();
-
-// A board faceit.com is still filling in is held every poll until this long after the match.
-const PENDING_SECONDS = 60 * 60;
 
 // Non-breaking spaces keep "1234 Elo ↑25" on one line, so the narrow player cell never wraps past two.
 const eloLine = (after: number, change: number | null): string =>
@@ -113,8 +111,9 @@ export async function autoPostResult(api: Api, chatId: number | string): Promise
     const heldKey = `${chatId}:${matchId}`;
     const settle = (): void => { markMatchPosted(chatId, matchId); heldOnce.delete(heldKey); };
     let result: MatchResult | null;
+    let stats: FaceitMatchStats | null;
     try {
-      const stats = await getMatchStats(matchId);
+      stats = await getMatchStats(matchId);
       if (!stats) {
         // The details tell a voided match, or one missing stats >30 min, from one still processing.
         const details = await getMatchDetails(matchId);
@@ -126,9 +125,14 @@ export async function autoPostResult(api: Api, chatId: number | string): Promise
       console.error("[faceit] poll fetch failed:", (err as Error).message);
       continue;
     }
-    // Too few of us, or no details: never posted, so marked done.
+    // Too few of us, or no details: never posted, but its ratings count for /shitters.
+    // Retried each poll, a challenge included, until its board reads in full or the match is an hour old.
     if (!result) {
-      settle();
+      const done = await recordRatings(chatId, stats, registeredIds, matchId, finishedAt).catch(err => {
+        console.error("[shitters] ratings fetch failed:", (err as Error).message);
+        return false;
+      });
+      if (done || now - finishedAt >= PENDING_SECONDS) settle();
       continue;
     }
 
@@ -161,6 +165,7 @@ export async function autoPostResult(api: Api, chatId: number | string): Promise
       continue;
     }
     settle();
+    try { saveMatchRatings(chatId, matchId, finishedAt, result.ratings); } catch (err) { console.error("[shitters] ratings save failed:", (err as Error).message); }
     console.log("[faceit] auto-posted result");
   }
 }

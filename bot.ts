@@ -4,6 +4,8 @@ import type { BotCommand } from "@grammyjs/types";
 import { mentionAll, muteNotifications, unmuteNotifications, handleRsvp, sendReminder, cancelEvent, endEvent, registerFaceit, claimBotPin, unpinEventMessage, showHelp, welcomeJoiners } from "./src/handlers/events.ts";
 import { autoPostResult } from "./src/handlers/results.ts";
 import { registerBirthday, postBirthdayGreetings } from "./src/handlers/birthdays.ts";
+import { showShitters, backfillSeason } from "./src/handlers/shitters.ts";
+import { clearChallenge } from "./src/adapters/faceit.ts";
 import { getDueUnpins, getDueReminders, deleteScheduledReminder, saveReminderMessageId, getAllFaceitChats, pruneOldPostedMatches } from "./src/adapters/db.ts";
 import { t } from "./src/view/i18n.ts";
 import { COMMANDS } from "./src/view/commands.ts";
@@ -52,6 +54,7 @@ bot.command("unmute", unmuteNotifications);
 bot.command("cancel", cancelEvent);
 bot.command("faceit", registerFaceit);
 bot.command("birthday", registerBirthday);
+bot.command("shitters", showShitters);
 bot.command("help", showHelp);
 
 // ─── Command menu ─────────────────────────────────────────────────────────────
@@ -101,11 +104,16 @@ let lastFaceitPoll = 0;
 let lastPrune = 0;
 
 async function pollFaceit(): Promise<void> {
+  clearChallenge();
   try {
+    const chats = getAllFaceitChats();
     await Promise.allSettled(
-      getAllFaceitChats().map(chatId =>
-        autoPostResult(bot.api, chatId).catch(err => console.error("[faceit] chat failed:", err.message)))
+      chats.map(chatId => autoPostResult(bot.api, chatId).catch(err => console.error("[faceit] chat failed:", err.message)))
     );
+    // After every chat's poll, one chat at a time, so a backfill never spends faceit.com's rate limit beside a poll.
+    for (const chatId of chats) {
+      await backfillSeason(chatId).catch(err => console.error("[shitters] backfill failed:", (err as Error).message));
+    }
   } catch (err) {
     console.error("[faceit] poll failed:", (err as Error).message);
   }
