@@ -24,7 +24,7 @@ const loss = flag("loss");
 // Sorted as the tally sorts: worst share (rounded here), then most poops. A long nickname and a side with none included.
 if (flag("board")) {
   const tally = (nickname: string, solo: number, squad: number, matches: number): SeasonTallyRow => ({
-    nickname, poops: solo + squad, share: Math.round(100 * (solo + squad) / matches), solo_poops: solo, squad_poops: squad,
+    nickname, poops: solo + squad, share: Math.round(100 * (solo + squad) / matches), matches, solo_poops: solo, squad_poops: squad,
   });
   const rows = [tally("kr1sp_", 5, 2, 25), tally("Bas1lisk", 1, 4, 17), tally("pivo4ek", 4, 0, 19),
     tally("nevskyi-77", 2, 1, 20), tally("ZhenyaWW", 0, 2, 9), tally("Kalyna_Sniper_UA", 1, 0, 16)]
@@ -35,7 +35,7 @@ if (flag("board")) {
   writeFileSync(resolve("card-preview", "board.png"), png);
   console.log(`${resolve("card-preview")}/board.png (${png.length} B)`);
   const to = option("send");
-  if (to) await new Api(BOT_TOKEN).sendPhoto(to, new InputFile(png, "shitters.png"), { caption: t("shittersCaption") });
+  if (to) await new Api(BOT_TOKEN).sendPhoto(to, new InputFile(png, "shitters.png"), { caption: t("shittersCaption"), parse_mode: "HTML" });
   process.exit(0);
 }
 const rated = !flag("unrated");

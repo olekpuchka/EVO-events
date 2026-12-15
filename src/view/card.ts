@@ -315,6 +315,7 @@ const BOARD_COLS = [
   { head: poopBadge(26), flex: 1, bold: true, figure: (r: SeasonTallyRow) => String(r.poops) },
   { head: label(t("boardSolo")), flex: 1, bold: false, figure: (r: SeasonTallyRow) => String(r.solo_poops) },
   { head: label(t("boardSquad")), flex: 1, bold: false, figure: (r: SeasonTallyRow) => String(r.squad_poops) },
+  { head: label(t("boardMatches")), flex: 1, bold: false, figure: (r: SeasonTallyRow) => String(r.matches) },
 ];
 // The rank column, wide enough for the badge the top row wears there.
 const BOARD_RANK = BADGE + 14;

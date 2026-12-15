@@ -208,6 +208,8 @@ export interface SeasonTallyRow {
   poops: number;
   // Poops as a whole percentage of every rated match this season.
   share: number;
+  // Every rated match this season, poop or not.
+  matches: number;
   solo_poops: number;
   squad_poops: number;
 }

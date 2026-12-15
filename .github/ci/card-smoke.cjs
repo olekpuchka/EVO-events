@@ -34,10 +34,10 @@ import("../../src/view/card.ts").then(({ MAP_PX }) => {
   let degraded = "";
   const logError = console.error;
   console.error = (...args) => { degraded ||= args.join(" "); logError(...args); };
-  const tally = { nickname: "smoke", poops: 3, share: 30, solo_poops: 1, squad_poops: 2 };
+  const tally = { nickname: "smoke", poops: 3, share: 30, matches: 10, solo_poops: 1, squad_poops: 2 };
   // Both banner shapes — a map with the Elo pills, as most posts have it, and the plain band — then the board.
   const cards = [await renderCard(result, avatar, [avatar, null]), await renderCard({ ...result, elo: null, mapId: null }, null, [avatar, null]),
-    await renderBoard("10", [tally, { ...tally, nickname: "other", poops: 1, share: 10, solo_poops: 0, squad_poops: 1 }])];
+    await renderBoard("10", [tally, { ...tally, nickname: "other", poops: 1, share: 10, matches: 10, solo_poops: 0, squad_poops: 1 }])];
   const ok = !degraded && cards.every(png => png && png[0] === 0x89 && png[1] === 0x50 && png.length > 10_000);
   console.log(ok ? `cards ok: ${cards.map(png => png.length).join(" B, ")} B` : `card failed to render${degraded ? ` cleanly: ${degraded}` : ""}`);
   process.exit(ok ? 0 : 1);
