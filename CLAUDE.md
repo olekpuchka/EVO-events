@@ -1020,7 +1020,9 @@ the photo's caption, since a link drawn into the image can't be tapped, and the 
 it lives once, as `SHITTERS_VIDEO` in `view/i18n.ts`.
 
 It is posted to the group with a plain reply, not privately: it is for the group to laugh at, like the
-card. Only members **linked today** with at least one poop are listed — a rating is never deleted, so
+card. The `/shitters` that asked for it is then removed through `deleteTrigger`, like every other
+command's — that matters only for a trigger sent plainly, since an ephemeral one is already hidden.
+Only members **linked today** with at least one poop are listed — a rating is never deleted, so
 someone who ran `/faceit off` would otherwise sit on the board all season, and linking again brings
 their figures back. Leaving the group is not unlinking: nothing removes a member's row (see
 **Birthdays**), so a member who left stays listed until they unlink. They are **sorted by share** — the exact rate, not the rounded figure, so 1 in 3 ranks above 33 in 100
