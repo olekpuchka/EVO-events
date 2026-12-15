@@ -2,22 +2,42 @@
 // `npm run card:preview -- [--loss] [--unrated] [--nicks=a,b] [--map-id=de_nuke] [--avatars] [--send=<chat id>]`
 // `--match=<id or room URL> [--players=a,b]` builds a real match instead; --players names our linked members.
 // --avatars and --match need FACEIT_API_KEY; --send needs BOT_TOKEN.
+// `--board` renders the /shitters board instead, from sample rows, to card-preview/board.png; --send posts it.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Api, InputFile } from "grammy";
 import { cardMarkup, cardCaption, COLOR, MAP_SRC } from "../src/view/card.ts";
 import { matchRoomUrl, getPlayer, getAvatar, getMatchStats } from "../src/adapters/faceit.ts";
-import { renderCard, bundledMap, dataUri } from "../src/adapters/card.ts";
+import { renderCard, renderBoard, bundledMap, dataUri } from "../src/adapters/card.ts";
 import { buildMatchResult } from "../src/handlers/match-result.ts";
 import { BOT_TOKEN } from "../src/config.ts";
-import type { MatchResult, ResultRow } from "../src/types.ts";
+import { t } from "../src/view/i18n.ts";
+import type { MatchResult, ResultRow, SeasonTallyRow } from "../src/types.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(`--${name}`);
 const option = (name: string) => args.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const nicks = option("nicks")?.split(",").filter(Boolean) ?? [];
 const loss = flag("loss");
+
+// Sorted as the tally sorts: worst share (rounded here), then most poops. A long nickname and a side with none included.
+if (flag("board")) {
+  const tally = (nickname: string, solo: number, squad: number, matches: number): SeasonTallyRow => ({
+    nickname, poops: solo + squad, share: Math.round(100 * (solo + squad) / matches), solo_poops: solo, squad_poops: squad,
+  });
+  const rows = [tally("kr1sp_", 5, 2, 25), tally("Bas1lisk", 1, 4, 17), tally("pivo4ek", 4, 0, 19),
+    tally("nevskyi-77", 2, 1, 20), tally("ZhenyaWW", 0, 2, 9), tally("Kalyna_Sniper_UA", 1, 0, 16)]
+    .sort((a, b) => b.share - a.share || b.poops - a.poops);
+  const png = await renderBoard("10", rows);
+  if (!png) process.exit(1);
+  mkdirSync(resolve("card-preview"), { recursive: true });
+  writeFileSync(resolve("card-preview", "board.png"), png);
+  console.log(`${resolve("card-preview")}/board.png (${png.length} B)`);
+  const to = option("send");
+  if (to) await new Api(BOT_TOKEN).sendPhoto(to, new InputFile(png, "shitters.png"), { caption: t("shittersCaption") });
+  process.exit(0);
+}
 const rated = !flag("unrated");
 
 // Sorted by rating, as buildMatchResult sorts them.
@@ -56,6 +76,7 @@ const result: MatchResult = match ? await realMatch(match) : {
   elo: { ours: 1778, theirs: 1650 },
   mapId: option("map-id") ?? "de_mirage",
   matchId: "1-sample",
+  ratings: [],
   rows: [
     row(0, "prox", 1.85, 9.4, "27/12/5", "121.6", 86, 2035, 25),
     row(1, "Transend", 1.42, 4.2, "22/14/3", "101.3", 79, 1679, 24),

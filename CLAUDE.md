@@ -12,11 +12,11 @@ src/config.ts       every process.env read in the project
 src/log.ts          timestamps on console
 src/types.ts        shared row + API shapes
 src/adapters/       one module per external system: db (SQLite), faceit (HTTP, open API + faceit.com), ai (DeepSeek),
-                    card (the result-card renderer, in a child process)
+                    card (the result card's and the /shitters board's renderer, in a child process)
 src/view/           data → strings: html, i18n, commands, render, card, eventtime, alltag, birthday, prompt, phrase
 scripts/            dev-only, not in the image: card-preview
 assets/             the fonts and map banners the result card is drawn with
-src/handlers/       Telegram entry points: events, results, birthdays, guards; match-result builds a post's figures
+src/handlers/       Telegram entry points: events, results, birthdays, shitters, guards; match-result builds a post's figures
 ```
 
 **Exactly one module talks to each external system**: nothing outside `adapters/faceit.ts` calls
@@ -421,15 +421,18 @@ A match is posted only if **`MIN_PLAYERS` (2) or more** linked members were on o
 member's business, and the scoreboard renders as a one-row table.
 
 Gated in **one** place: `registered` in `buildMatchResult`, our team alone, before the details and
-scoreboard fetches — a solo game costs one open-API call, its stats, and nothing else. Two of us
-queued onto opposite sides counts as one.
+scoreboard fetches. Two of us queued onto opposite sides counts as one. **Our team is the side with
+the most of us**, and the roster that supplies avatars is the one holding those members: taking the
+first side with any of us let a lone member on the other team take it, and two of us against one lost
+the post as a solo game. A solo game is not posted, but
+it still spends one scoreboard request, for `/shitters` (see **Shitters**).
 
 The count comes from the **match stats**, never from `candidates` in the history sweep. That
 tally is built from each member's own recent-match history, and a failed history call — already
 counted in `historyFailed` — would read a real squad game as solo and bury it permanently.
 
-**Elo comes from the scoreboard**, so a skipped solo game is `markMatchPosted` and nothing
-else. There used to be a stored baseline: live Elo from `getPlayerById`, diffed against the last
+**Elo comes from the scoreboard**, so a skipped solo game needs no Elo bookkeeping — only its
+ratings saved for `/shitters`, then `markMatchPosted`. There used to be a stored baseline: live Elo from `getPlayerById`, diffed against the last
 value saved per member. It was approximate — matches finished inside one poll shared one live value,
 so the first posted carried the whole swing — and it needed a save rule for every path: posted,
 skipped solo, held on a failed fetch, and pending behind another match. The scoreboard's exact
@@ -493,13 +496,20 @@ challenge` or its title and thrown as `ChallengeError`. A challenge is a verdict
 server's IP at that moment, not on the match, so it is left to fail the whole post: nothing is
 marked posted and the poll's ordinary retry tries again every `FACEIT_POLL_MINUTES`. There is no
 separate deadline — a challenge lasting past the 24-hour candidate window loses the match
-silently, which was judged better than shipping it without figures. The limit is **5 requests per
+silently, which was judged better than shipping it without figures. Once an anonymous request is challenged,
+**every board fails at once for the rest of that poll** without asking (`challenged` in
+`adapters/faceit.ts`, cleared by `pollFaceit` as it starts): the verdict is on the IP, so later posts,
+solo ratings and the backfill would only spend the limit on more refusals. That one rule replaced a
+`challenged` flag threaded through the poll and a `break` in `bot.ts`'s backfill loop, each covering
+one caller. A four-minute timer came first, and was dropped: a poll that runs on into the paced
+backfill can outlast it, so the pause spilled into the next poll's start. A challenge on the signed-in request
+alone doesn't start it, as it says nothing about the IP (below). The limit is **5 requests per
 30s per IP**, and a catch-up poll of ten matches hit it on the sixth. A 429 therefore waits out the
 `Ratelimit-Retry-After` it carries (plus a second, capped at 30s) and tries again, up to three
 times — the poll runs in the background, and since the baseline was removed this is the only
 source of per-player Elo.
-The fetch also runs **after** the `MIN_PLAYERS` gate, so a solo match
-spends nothing from it. Swing is shown in percentage points; both it and rating are rounded to two places.
+For a post the fetch runs **after** the `MIN_PLAYERS` gate; a solo match then spends one request of
+its own, for `/shitters`. Swing is shown in percentage points; both it and rating are rounded to two places.
 
 Not every match is readable anonymously: one freshly finished match in thirteen sampled answered
 `403 err_f0` and kept doing so, while matches Cloudflare had never cached (`MISS`) served fine.
@@ -724,8 +734,9 @@ touches it. The WASM build does not leak but plateaus near 140 MB and costs 3–
 exits returns everything. Measured in this image at the real limits, with grammy, openai and the TLS
 library loaded and one live scoreboard fetch done: 2.3–2.6 s a card, container peak 174 MB, no OOM
 over ten cards. Nobody waits on that post, so the seconds are free. That budget is for **one** child,
-and `pollFaceit` polls every chat in parallel — so `renderCard` queues: renders run one at a time,
-whichever chat asked first.
+and `pollFaceit` polls every chat in parallel — so renders queue: `renderCard` and `renderBoard` both
+go through `enqueue` in `adapters/card.ts`, one child at a time, whichever asked first. A render whose
+markup throws resolves null rather than rejecting, so it can't wedge the queue for every later card.
 
 Two satori traps. **`satori-html` is quadratic on a long attribute**: the map's base64 inline in the
 markup took 9 s to parse, so the markup carries `MAP_SRC` and `avatarSrc(i)` and the worker swaps the
@@ -916,6 +927,110 @@ player and starred a non-member. That is why the builder lives in `handlers/matc
 from `results.ts`: it imports no `db.ts`, so the preview opens no database. `--players` stands in for
 the `members` table.
 
+## Shitters
+
+`/shitters` counts, per member, the matches this FACEIT season where their rating reached the poop
+badge — **every finished match, solo included**. The badge is only drawn on squad posts, but the board
+is the season's full performance, so a solo game counts like any other. **The rule lives once**:
+`isPoop` and `POOP_MAX` in `view/card.ts`, on the rating rounded the way the card prints it, and the
+tally passes `POOP_MAX` into its SQL. A change to the badge moves the board with it.
+
+**The command reads only the database.** Ratings are saved to `match_ratings` as matches finish, so a
+`/shitters` costs no API call, however often it is sent. Ratings are saved rather than poop counts so
+a changed threshold or a new board (MVPs, average rating) needs no re-fetch.
+
+**Every rating comes from one function**, `linkedRatings` in `handlers/match-result.ts`: every linked
+player on the board, **both sides**, each flagged squad by the posting rule on their own team. The
+same `linkedPlayers` decides our side, the post's gate and that flag, so the three can't disagree.
+
+Two paths feed it. A **posted** match saves `result.ratings`, which `buildMatchResult` takes from the
+board the post already fetched — no extra request, and a member on the other side, or a second pair in
+a two-against-two, is saved with everyone else. They were dropped while the save read the card's rows,
+which hold our side only. A squad match that **posted without figures** saves nothing: it usually ships
+bare only after its board failed twice, so a third request straight after would almost always fail too. A
+posted match with **some** of us unrated keeps the rated rows, and the backfill reads one saved row as
+done, so the unrated member's game is missed. Both are accepted as rare.
+
+A match **not posted** — solo, or a squad game with no details — goes through `recordRatings`: one
+scoreboard request, the same function over its board. That is the real cost of counting solo games:
+one signed-in faceit.com request per solo game, against the 5-per-30s limit and on the spare account.
+Accepted because the board was wanted complete. Such a match is settled only once its board reads in
+full, or `PENDING_SECONDS` (an hour) after it finished — the window a slow board gets for a post, now
+exported from `match-result.ts` so the poll, the backfill and this path share it. A still-computing
+board costs about three requests and an unreadable one stops there. A challenge is held to the same
+hour, unlike a post's, which retries for the whole 24-hour window: a lasting challenge would otherwise
+re-ask every solo board of the day on every poll.
+
+**Solo and squad are split** on the board, beside the total and the **share** — poops as a whole
+percentage of every rated match that season, computed in the tally's SQL so the picture and the text
+agree. Per-side counts only: an «з 14» match count beside each side was tried in a mock and dropped as
+noise. The title is `FACEIT Season 10` beside the poop, with no «Шітери» word. Each row is
+saved with a `squad` flag, decided by the posting rule — `MIN_PLAYERS` linked members on *that
+player's* team — so two of us queued onto opposite sides are each solo, as they are for posting. One
+board rather than two commands: it answers one question, and the split already shows whose poops came
+from games the group played together. A sort by one side would be an argument (`/shitters solo`), not
+a command, per **Command menu**. The column was in the table before it ever shipped, which is the
+only reason it needed no migration guard.
+
+**A season is a constant**, `SEASON` in `handlers/shitters.ts`, not an env var: it changes once every
+few months and needs a release anyway. The tally filters on `finished_at`, so old seasons stay in
+the table and nothing is pruned. Bump the name and the start together.
+
+**The backfill** fills in a season that began before ratings were saved — Season 10 started on
+9 December 2026, this shipped a week later. It runs **once per chat and season** (`season_backfills`),
+after every chat's poll, one chat at a time, under the same `pollingFaceit` guard, so it never spends
+faceit.com's 5-per-30s limit alongside a poll. It walks every linked member's history since the season
+start (`getMatchesSince`, capped at 20 pages in case the API ever pages past the end) and runs each
+finished match through `recordRatings`, skipping any match already saved and any under an hour old the poll hasn't
+settled yet — those are the poll's (`PENDING_SECONDS` again), which records them within that hour, and the two would otherwise
+fetch one board twice in a poll. One the poll settled already is the backfill's: the code before this
+shipped settled the hour before the deploy without saving a rating. With the hour past, a match with no stats was voided and counts as done. Members are today's links, so
+someone linked mid-season gets their earlier games counted too.
+
+It fetches **at most 15 matches a poll** (`BACKFILL_BATCH`), **one every six seconds**
+(`BACKFILL_GAP_MS`): a week of solo and squad games is easily a hundred boards, which at five per 30s
+would hold every post up for ten minutes, and fired back to back each sixth request came back 429 and
+waited out its retry anyway — a round trip on the spare account for nothing. Pacing to the limit costs
+the same time and none of the refusals. The histories, open-API calls outside that limit, are fetched
+in parallel. A pass is the whole list, read from the histories once when it starts
+and worked through over as many polls as it takes. A
+match whose board fails, or reads only part of our team, is tried again in the next pass even though
+some of its rows are saved; after three passes the backfill settles for what it has. A member's failed
+history counts as a failed pass too, so a lasting one can't re-walk every history forever — unless
+*every* history failed: that is the open API down, and counting it let a short outage at deploy settle
+the season with nothing filled in; a challenge
+ends that chat's backfill for this poll, and the next poll carries on where it stopped. The pass state is in memory, so a restart starts the pass
+again — and a part-saved match from before it looks done; accepted as a rare, small gap. A new season
+backfills too, but by then the poll has saved everything, so it costs only the history calls.
+
+**The board is a picture**, drawn by the result card's renderer (`boardMarkup` in `view/card.ts`,
+`renderBoard` in `adapters/card.ts`) so it carries the card's own poop badge — a text message can only
+show the stock 💩, and a Telegram custom emoji needs a bot with a Fragment username. It reuses the
+card's banner frame, table, split and colours. The banner has no map, so its ground is the card's
+near-black with a radial orange glow behind the poop — the card's flat grey with an orange foot read
+muddy brown without a photo over it; the worst row takes the red rating fade and, in place of its
+rank, the card's 32 px poop **wearing a gold crown** (`CROWNED_BADGE`, all three badges sized by `BADGE`) — on the board only, and only for
+that row. The crown replaces the poop's tip and sits on its head, tilted; it rises into the row's
+padding through a negative margin, so the top row keeps the others' height, and a side with no
+poops is a grey 0. No avatars: the board is built from the database alone, and avatars would cost a
+FACEIT lookup per member on every command. It shares the card's render queue, so a board asked for
+mid-post waits for that card. A failed render sends the text board instead, the card's own fallback
+rule; nobody on the board at all gets one line of text, no picture. A video link closes every board —
+the photo's caption, since a link drawn into the image can't be tapped, and the text board's last line;
+it lives once, as `SHITTERS_VIDEO` in `view/i18n.ts`.
+
+It is posted to the group with a plain reply, not privately: it is for the group to laugh at, like the
+card. Only members **linked today** with at least one poop are listed — a rating is never deleted, so
+someone who ran `/faceit off` would otherwise sit on the board all season, and linking again brings
+their figures back. Leaving the group is not unlinking: nothing removes a member's row (see
+**Birthdays**), so a member who left stays listed until they unlink. They are **sorted by share** — the exact rate, not the rounded figure, so 1 in 3 ranks above 33 in 100
+though both print 33% — and more poops break a true tie.
+A share is a rate, so a short season ranks the few-match player high — 1 poop in 2 matches is 50%
+and tops the board. Accepted: a per-match rate is the fair read across members who play a lot and a
+little, and the count column beside it shows how thin a high share is. For the same reason the share
+is the first figure, ahead of the count, in the picture and the text alike. `npm run card:preview -- --board` renders it from sample rows to `card-preview/board.png`, and with
+`-- --send=<chat id>` posts it there with the video caption.
+
 ## FACEIT links
 
 **One writer**: `setFaceitAccount`, called only from `/faceit`, where it expresses a user's explicit
@@ -959,7 +1074,7 @@ raster avatar (a bundled map stands in) and the other the letter disc, so both c
 one with the MVP star and the other with the poop pinned to it, under a bundled map and the team Elo
 pair, then again with neither, so both banner shapes are drawn. Before rendering it checks every bundled
 map is exactly `MAP_PX`, since a map off the banner's pixels draws soft and nothing else would say so.
-Any `[card]` error log fails it: `renderCard`'s retry would otherwise hand back an avatar-less card and
+It then renders the `/shitters` board, the other picture drawn there. Any `[card]` error log fails it: `renderCard`'s retry would otherwise hand back an avatar-less card and
 pass CI while every card in the group lost its avatars.
 
 ## Releasing

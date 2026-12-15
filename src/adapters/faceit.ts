@@ -69,6 +69,21 @@ export async function getRecentMatches(playerId: string, limit = 5): Promise<Fac
   return data?.items ?? [];
 }
 
+// Every match a player started since `from` (unix seconds), paged at the API's maximum of 100.
+// Capped at 20 pages, in case the API ever returns full pages past the end.
+export async function getMatchesSince(playerId: string, from: number): Promise<FaceitHistoryItem[]> {
+  const all: FaceitHistoryItem[] = [];
+  for (let offset = 0; offset < 2000; offset += 100) {
+    const data = await faceitGet<{ items?: FaceitHistoryItem[] }>(
+      `${BASE}/players/${encodeURIComponent(playerId)}/history?game=cs2&from=${from}&offset=${offset}&limit=100`
+    );
+    const items = data?.items ?? [];
+    all.push(...items);
+    if (items.length < 100) break;
+  }
+  return all;
+}
+
 export function getMatchStats(matchId: string): Promise<FaceitMatchStats | null> {
   return faceitGet<FaceitMatchStats>(`${BASE}/matches/${encodeURIComponent(matchId)}/stats`);
 }
@@ -167,6 +182,11 @@ async function siteSession(): Promise<Session> {
 // Cloudflare's "Just a moment..." page rather than an answer from faceit.com.
 export class ChallengeError extends Error {}
 
+// After an anonymous challenge every board fails at once for the rest of the poll: the verdict is on the
+// IP, and asking again only spends the limit. The poll clears it as it starts, so each poll asks afresh.
+let challenged = false;
+export const clearChallenge = (): void => { challenged = false; };
+
 // A 200 whose board faceit.com hasn't filled in yet; it fills in later, unlike err_f0.
 export class ScoreboardNotReadyError extends Error {}
 
@@ -241,6 +261,7 @@ async function signedInGet(url: string): Promise<SiteResponse | Refusal | null> 
 // Rating, swing, KAST and match-time Elo by player id, first map only — the open API's stats read only
 // rounds[0] too. Signed in when FACEIT_COOKIE is usable; anonymous otherwise, or when that is refused.
 export async function getMatchScoreboard(matchId: string): Promise<Map<string, ScoreboardLine>> {
+  if (challenged) throw new ChallengeError("faceit.com: Cloudflare challenge, paused for this poll");
   const url = `https://www.faceit.com/api/statistics/v1/cs2/matches/${encodeURIComponent(matchId)}/match-rounds/1/scoreboard-summary`;
   const signedIn = FACEIT_COOKIE && !cookieRejected ? await signedInGet(url) : null;
   let res: SiteResponse;
@@ -253,7 +274,10 @@ export async function getMatchScoreboard(matchId: string): Promise<Map<string, S
       lastRefusal = signedIn.kind;
     }
     const session = await siteSession();
-    res = await siteGet(() => session.get(url));
+    res = await siteGet(() => session.get(url)).catch(err => {
+      if (err instanceof ChallengeError) challenged = true;
+      throw err;
+    });
     // Status 0 is the library's own transport error, and its reason is only in the body.
     if (res.status !== 200) {
       // The cookie is named only where it could have helped: after a refusal, or on a withheld board.

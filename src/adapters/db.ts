@@ -13,6 +13,8 @@ import type {
   DueBirthdayRow,
   DueUnpinRow,
   DueReminderRow,
+  RatedRow,
+  SeasonTallyRow,
 } from "../types.ts";
 
 type ChatId = number | string;
@@ -306,6 +308,98 @@ export function pruneOldPostedMatches(): void {
   stmtPrunePostedMatches.run();
 }
 
+/* ── Match ratings, for /shitters ───────────────────────────────────────────
+ * Each linked player's rounded FACEIT rating per finished match, posted or not. Never pruned: a season is the window. */
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS match_ratings (
+    chat_id     TEXT    NOT NULL,
+    match_id    TEXT    NOT NULL,
+    player_id   TEXT    NOT NULL,
+    nickname    TEXT    NOT NULL,
+    rating      REAL    NOT NULL,
+    squad       INTEGER NOT NULL,
+    finished_at INTEGER NOT NULL,
+    PRIMARY KEY (chat_id, match_id, player_id)
+  )
+`);
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS season_backfills (
+    chat_id TEXT NOT NULL,
+    season  TEXT NOT NULL,
+    PRIMARY KEY (chat_id, season)
+  )
+`);
+
+const stmtSaveRating = db.prepare(`
+  INSERT INTO match_ratings (chat_id, match_id, player_id, nickname, rating, squad, finished_at)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT (chat_id, match_id, player_id) DO UPDATE SET
+    nickname = excluded.nickname,
+    rating   = excluded.rating,
+    squad    = excluded.squad
+`);
+
+const stmtHasRatings = db.prepare(`SELECT 1 FROM match_ratings WHERE chat_id = ? AND match_id = ?`);
+
+// The nickname is the player's latest; SQLite's bare column beside MAX() takes it from that row.
+const stmtSeasonTally = db.prepare(`
+  SELECT nickname, MAX(finished_at),
+         SUM(poop) AS poops,
+         CAST(ROUND(100.0 * SUM(poop) / COUNT(*)) AS INTEGER) AS share,
+         SUM(poop AND squad = 0) AS solo_poops,
+         SUM(poop AND squad = 1) AS squad_poops
+  FROM (
+    SELECT *, rating <= ? AS poop FROM match_ratings
+    WHERE chat_id = ? AND finished_at >= ?
+      AND player_id IN (SELECT faceit_player_id FROM members WHERE chat_id = match_ratings.chat_id AND faceit_player_id IS NOT NULL)
+  )
+  GROUP BY player_id
+  HAVING poops > 0
+  ORDER BY 1.0 * poops / COUNT(*) DESC, poops DESC, nickname COLLATE NOCASE
+`);
+
+const stmtHasBackfilled = db.prepare(`SELECT 1 FROM season_backfills WHERE chat_id = ? AND season = ?`);
+const stmtMarkBackfilled = db.prepare(`INSERT OR IGNORE INTO season_backfills (chat_id, season) VALUES (?, ?)`);
+
+// All of `fn`'s writes or none of them.
+function transaction(fn: () => void): void {
+  db.exec('BEGIN');
+  try {
+    fn();
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+}
+
+export function saveMatchRatings(chatId: ChatId, matchId: string, finishedAt: number, rows: RatedRow[]): void {
+  if (!rows.length) return;
+  transaction(() => {
+    for (const r of rows) stmtSaveRating.run(String(chatId), matchId, r.playerId, r.nickname, r.rating, r.squad ? 1 : 0, finishedAt);
+  });
+}
+
+export function hasMatchRatings(chatId: ChatId, matchId: string): boolean {
+  return !!stmtHasRatings.get(String(chatId), matchId);
+}
+
+// Per player since `since`: matches rated at or below `maxRating`, in total, as a share and split solo / squad.
+// Worst rate first, unrounded, so two members showing one share keep their true order; then more poops. Only members linked today.
+export function getSeasonTally(chatId: ChatId, since: number, maxRating: number): SeasonTallyRow[] {
+  return allRows<SeasonTallyRow>(stmtSeasonTally, maxRating, String(chatId), since);
+}
+
+export function hasSeasonBackfill(chatId: ChatId, season: string): boolean {
+  return !!stmtHasBackfilled.get(String(chatId), season);
+}
+
+export function markSeasonBackfilled(chatId: ChatId, season: string): void {
+  stmtMarkBackfilled.run(String(chatId), season);
+}
+
 /* ── Birthdays ──────────────────────────────────────────────────────────────
  * Its own table, not columns on `members`: there is no migration step here (see **Schema** in
  * CLAUDE.md), so a new column would never reach the members.db on the volume and every statement
@@ -392,15 +486,10 @@ export function getAllFaceitChats(): string[] {
 
 export function deleteEventData(chatId: ChatId, messageId: number): void {
   const cid = String(chatId);
-  db.exec('BEGIN');
-  try {
+  transaction(() => {
     stmtDeleteEvent.run(cid, messageId);
     stmtDeleteRsvps.run(cid, messageId);
     stmtDeleteReminder.run(cid, messageId);
     stmtDeleteUnpin.run(cid, messageId);
-    db.exec('COMMIT');
-  } catch (err) {
-    db.exec('ROLLBACK');
-    throw err;
-  }
+  });
 }

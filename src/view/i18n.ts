@@ -6,8 +6,16 @@
 import type { InputRichBlock, RichBlockTableCell, RichText } from "@grammyjs/types";
 import { COMMANDS } from "./commands.ts";
 import { escapeHtml } from "./html.ts";
+import type { SeasonTallyRow } from "../types.ts";
 
 type Label = string | ((...args: any[]) => string);
+
+// Closes every /shitters board, picture and text alike.
+const SHITTERS_VIDEO = "https://www.youtube.com/watch?v=oonNOLjvQh8";
+
+// What the /shitters board's figures mean, under the text board and the picture alike.
+const legend = (max: string): string =>
+  `рейтинг ${max} або нижче.`;
 
 // How a command is written inside a message: bare when it takes no argument, so Telegram makes it
 // tappable and one tap runs it; in <code> when it takes one, so it can be copied and edited. The
@@ -37,6 +45,7 @@ const LABELS = {
   cmdUnmute: "Згадувати мене в @all",
   cmdFaceit: "Прив'язати, перевірити або відв'язати акаунт FACEIT",
   cmdBirthday: "Додати, перевірити або прибрати свій день народження",
+  cmdShitters: "Рейтинг любителів 💩",
   cmdHelp: "Як користуватися ботом",
   // Sent to the group, not via sendEphemeral: an introduction is for everyone, not the joiner.
   // escapeHtml because a group title is user-set text.
@@ -69,6 +78,28 @@ const LABELS = {
   faceitStatusUnavailable: "🎮 Твій акаунт FACEIT прив'язаний, але деталі зараз не завантажились.",
   faceitLinkHelp: "Надішли <code>/faceit ТвійНікнейм</code>, щоб прив'язати інший акаунт, або <code>/faceit off</code>, щоб відв'язати.",
   faceitUnlinked: "🎮 Відв'язано — твоя статистика більше не з'являтиметься в результатах матчів цієї групи.\n\nНадішли <code>/faceit ТвійНікнейм</code>, щоб прив'язати.",
+  // No per-side match count; a side with no poops is left out.
+  shittersBoard: (season: string, rows: SeasonTallyRow[], max: string) => `💩 <b>FACEIT Season ${season}</b>
+
+${rows.map((r, i) => {
+  const sides = [
+    r.solo_poops ? `соло ${r.solo_poops}` : "",
+    r.squad_poops ? `сквад ${r.squad_poops}` : "",
+  ].filter(Boolean).join(" · ");
+  return `${i + 1}. <b>${escapeHtml(r.nickname)}</b> — ${r.share}% матчів · 💩 ${r.poops} <i>(${sides})</i>`;
+}).join("\n")}
+
+<i>💩 — ${legend(max)}</i>
+
+${SHITTERS_VIDEO}`,
+  // Under the picture as its caption: a link drawn into the image can't be tapped.
+  shittersCaption: SHITTERS_VIDEO,
+  // The picture's column heads and legend; the text board above shares the legend.
+  boardSolo: "Соло",
+  boardSquad: "Сквад",
+  boardShare: "% матчів",
+  boardLegend: legend,
+  shittersNone: (season: string) => `💩 За FACEIT Season ${season} ще ніхто не отримав 💩. Тримаємось.`,
   unranked: "Без рангу",
   scorePlayer: "Гравець",
   viewOnFaceit: "Дивитись на",

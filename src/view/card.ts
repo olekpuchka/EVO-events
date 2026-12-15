@@ -1,9 +1,9 @@
-// Match result → the HTML satori renders into the result card, plus the photo's caption.
+// Match result → the HTML satori renders into the result card, plus its caption; the /shitters board too.
 // Only the flexbox subset satori supports: every element with children is `display:flex`.
 
 import { escapeHtml } from "./html.ts";
 import { t } from "./i18n.ts";
-import type { EloPair, MatchResult, ResultRow } from "../types.ts";
+import type { EloPair, MatchResult, ResultRow, SeasonTallyRow } from "../types.ts";
 
 export const CARD_WIDTH = 800;
 
@@ -67,8 +67,31 @@ const PLAYER_PADDING = 18;
 
 // Room the nickname has: the player column's share of the table, less its padding. The column is
 // wider without Rating and Swing, so this is worked out per table rather than fixed.
-const nickRoom = (cols: Column[]): number =>
-  Math.floor(TABLE_WIDTH * PLAYER_FLEX / (PLAYER_FLEX + cols.reduce((sum, c) => sum + c.flex, 0))) - 2 * PLAYER_PADDING;
+const flexOf = (cols: { flex: number }[]): number => cols.reduce((sum, c) => sum + c.flex, 0);
+const nickRoom = (cols: { flex: number }[]): number =>
+  Math.floor(TABLE_WIDTH * PLAYER_FLEX / (PLAYER_FLEX + flexOf(cols))) - 2 * PLAYER_PADDING;
+
+// A table cell: the player cell starts left with its own padding, a figure is centred.
+const cell = (flex: number, first: boolean, extra: string, body: string): string =>
+  `<div style="display:flex;align-items:center;justify-content:${first ? "flex-start" : "center"};flex:${flex};` +
+  `padding:${first ? `14px ${PLAYER_PADDING}px` : "14px 4px"};${extra}">${body}</div>`;
+const HEAD = `font-size:18px;font-weight:700;color:${COLOR.muted};padding-top:13px;padding-bottom:13px`;
+const label = (text: string): string => `<div style="display:flex">${escapeHtml(text)}</div>`;
+
+// A row is the tinted player block, the split, then the figures; the rule stops at the split. `tier`
+// fades the row in its colours, as a rating tints it.
+function line(statFlex: number, player: string, figures: string, ruled: boolean, strip: boolean, tier: string[] | null): string {
+  const rule = ruled ? `;border-top:1px solid ${COLOR.line}` : "";
+  return `<div style="display:flex">` +
+    `<div style="display:flex;flex:${PLAYER_FLEX};background:${strip ? COLOR.strip : COLOR.side}${rowFade(tier, 0.10, 0.066, true)}${rule}">${player}</div>` +
+    `<div style="display:flex;width:${SPLIT}px;background:${COLOR.bg}"></div>` +
+    `<div style="display:flex;flex:${statFlex};background:${strip ? COLOR.strip : COLOR.panel}${rowFade(tier, 0.066, 0, false)}${rule}">${figures}</div></div>`;
+}
+
+// The panel: the header strip, split from the rows by the same gap as the columns, then the rows.
+const tableShell = (head: string, body: string): string =>
+  `<div style="display:flex;flex-direction:column;margin:${INSET}px;background:${COLOR.panel};border-radius:8px;border:${EDGE}px solid ${tint(COLOR.text, 0.08)};overflow:hidden">` +
+  `${head}<div style="display:flex;height:${SPLIT}px;background:${COLOR.bg}"></div>${body}</div>`;
 
 // The avatar circle before the nickname, and the gap after it.
 export const AVATAR = 56;
@@ -114,9 +137,12 @@ function blend(hex: string, alpha: number, base: string = COLOR.panel): string {
   return "#" + c.map((v, i) => Math.round(v * alpha + b[i]! * (1 - alpha)).toString(16).padStart(2, "0")).join("");
 }
 
+// Every badge a row wears: the MVP star, the poop and the board's crowned poop.
+const BADGE = 32;
+
 // The MVP star in a 1.80+ rating's gold, polished: soft shadow, dark rim, bevelled inner edge, gloss.
 const [ORANGE, YELLOW] = GOLD as [string, string];
-const MVP_BADGE = `<svg width="32" height="32" viewBox="0 0 24 24"><defs>` +
+const MVP_BADGE = `<svg width="${BADGE}" height="${BADGE}" viewBox="0 0 24 24"><defs>` +
   `<linearGradient id="fire" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="${blend(COLOR.text, 0.45, YELLOW)}"/>` +
   `<stop offset="0.3" stop-color="${YELLOW}"/><stop offset="0.75" stop-color="${blend(ORANGE, 0.5, YELLOW)}"/><stop offset="1" stop-color="${blend(COLOR.bg, 0.12, ORANGE)}"/></linearGradient>` +
   `<linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
@@ -128,13 +154,32 @@ const MVP_BADGE = `<svg width="32" height="32" viewBox="0 0 24 24"><defs>` +
 
 // Flat like the MVP star: one fill, a dark edge, a light highlight on each tier; knocked out.
 const POOP_EDGE = blend(COLOR.bg, 0.6, COLOR.poop), POOP_HI = blend(COLOR.text, 0.3, COLOR.poop);
-const LOW_RATING_BADGE = `<svg width="32" height="32" viewBox="0 0 24 24"><g fill="${COLOR.poop}" stroke="${POOP_EDGE}" stroke-width="1.6" stroke-linejoin="round">` +
-  `<path d="M12.6 1.6C15.6 2.6 16.2 5.6 14.6 7.2H9.6C9.4 4.8 11 3.4 12.6 1.6Z"/><rect x="5.2" y="6.4" width="13.6" height="7" rx="3.5"/>` +
+const POOP_G = `<g fill="${COLOR.poop}" stroke="${POOP_EDGE}" stroke-width="1.6" stroke-linejoin="round">`;
+const POOP_TIP = `<path d="M12.6 1.6C15.6 2.6 16.2 5.6 14.6 7.2H9.6C9.4 4.8 11 3.4 12.6 1.6Z"/>`;
+// The tiers, face and tongue below the tip; the tip is drawn first so the tiers' edges sit over it.
+const poopBody = (tip: boolean): string => POOP_G + (tip ? POOP_TIP : "") +
+  `<rect x="5.2" y="6.4" width="13.6" height="7" rx="3.5"/>` +
   `<rect x="1.8" y="11.6" width="20.4" height="10.6" rx="5.3"/></g>` +
   `<path d="M8.2 8.4H12.6M5.2 13.8H7.6" stroke="${POOP_HI}" stroke-width="1.4" stroke-linecap="round"/>` +
   `<path d="M7.2 14.9L10.2 17.9M10.2 14.9L7.2 17.9M13.8 14.9L16.8 17.9M16.8 14.9L13.8 17.9" stroke="${COLOR.bg}" stroke-width="1.7" stroke-linecap="round"/>` +
   `<path d="M9.4 20H14.6" stroke="${POOP_EDGE}" stroke-width="1.4" stroke-linecap="round"/>` +
-  `<path d="M12.4 20H14.4V21.4A1 1 0 0 1 12.4 21.4Z" fill="${COLOR.tongue}"/></svg>`;
+  `<path d="M12.4 20H14.4V21.4A1 1 0 0 1 12.4 21.4Z" fill="${COLOR.tongue}"/>`;
+const poopBadge = (size: number): string => `<svg width="${size}" height="${size}" viewBox="0 0 24 24">${poopBody(true)}</svg>`;
+
+// The board's worst share: the poop wearing a tilted crown in the MVP star's gold. The crown replaces the
+// tip and sits on the middle tier; a negative margin lets it rise into the row's padding, keeping the row's height.
+const CROWN_TOP = 5;
+const CROWN_AT = "translate(12.4 7.6) rotate(-14)";
+const CROWNED_BADGE = `<div style="display:flex;margin-top:-${Math.round(BADGE * CROWN_TOP / 24)}px">` +
+  `<svg width="${BADGE}" height="${Math.round(BADGE * (24 + CROWN_TOP) / 24)}" viewBox="0 -${CROWN_TOP} 24 ${24 + CROWN_TOP}"><defs>` +
+  `<linearGradient id="crown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${YELLOW}"/><stop offset="1" stop-color="${ORANGE}"/></linearGradient></defs>` +
+  poopBody(false) +
+  `<g transform="${CROWN_AT}" stroke="${blend(COLOR.bg, 0.5, ORANGE)}" stroke-width="1.1" stroke-linejoin="round">` +
+  `<path d="M-6 0.2Q0 2 6 0.2L7 -6.6L3.4 -3.6L0 -8.4L-3.4 -3.6L-7 -6.6Z" fill="url(#crown)"/>` +
+  `<circle cx="-7" cy="-7" r="1.2" fill="${YELLOW}"/><circle cx="0" cy="-8.8" r="1.2" fill="${YELLOW}"/><circle cx="7" cy="-7" r="1.2" fill="${YELLOW}"/>` +
+  `<circle cx="0" cy="-1.2" r="1.2" fill="${COLOR.down}" stroke-width="0.8"/></g>` +
+  `<path d="M-5.6 -1.4Q0 0.2 5.6 -1.4" transform="${CROWN_AT}" fill="none" stroke="${blend(COLOR.text, 0.6, YELLOW)}" stroke-width="0.8" stroke-linecap="round" opacity="0.7"/></svg></div>`;
+const LOW_RATING_BADGE = poopBadge(BADGE);
 
 // FACEIT's rating chip: the figure bold in its tier's colour on a faint tint, over a bar filled from 0.6 to 1.6.
 function ratingChip(rating: number): string {
@@ -151,10 +196,13 @@ function ratingChip(rating: number): string {
     `<div style="display:flex;width:${fill}%;height:4px;border-radius:2px;background:${paint(tier)}"></div></div></div>`;
 }
 
-// The rating tint fades across both panels; missing ratings keep the neutral background.
-function rowFade(rating: number | null, from: number, to: number, lead: boolean): string {
-  if (rating === null) return "";
-  const tier = rating >= 1.8 ? ratingPaint(rating) : [rating >= 1.3 ? COLOR.up : rating >= 0.9 ? COLOR.muted : COLOR.down];
+// A rating's row tint: its paint from 1.80, else green, grey or red; none without a rating.
+const fadeTier = (rating: number | null): string[] | null =>
+  rating === null ? null : rating >= 1.8 ? ratingPaint(rating) : [rating >= 1.3 ? COLOR.up : rating >= 0.9 ? COLOR.muted : COLOR.down];
+
+// A row's tint fades across both panels; an untinted row keeps the neutral background.
+function rowFade(tier: string[] | null, from: number, to: number, lead: boolean): string {
+  if (!tier) return "";
   // Gold is the rating's orange-to-yellow, across the player panel, at double strength: yellow alone fades olive.
   const k = tier.length > 1 ? 2 : 1;
   const [start, end] = [lead ? tier[0]! : tier.at(-1)!, tier.at(-1)!];
@@ -163,6 +211,9 @@ function rowFade(rating: number | null, from: number, to: number, lead: boolean)
 
 // The figures as both renderers print them: "1.62", "+6.80%", "75%", "↑25" / "↓23", and nothing for no change.
 export const formatRating = (rating: number): string => rating.toFixed(2);
+// The poop badge's rule, on the rounded rating the card prints; /shitters counts the same.
+export const POOP_MAX = 0.7;
+const isPoop = (rating: number | null): boolean => rating !== null && rating <= POOP_MAX;
 // A true minus, as wide as the plus, so a column of swings lines up.
 export const formatSwing = (swing: number): string => `${swing >= 0 ? "+" : "−"}${Math.abs(swing).toFixed(2)}%`;
 export const formatKast = (kast: number): string => `${kast}%`;
@@ -224,8 +275,7 @@ function playerCell(row: ResultRow, width: number, src: string | null): string {
     `<span style="font-size:22px;color:${COLOR.muted}">${row.eloAfter}</span>` +
     (arrow ? `<span style="font-size:22px;color:${signColor(change!)}">${arrow}</span>` : "") +
     `</div>`;
-  const low = row.rating !== null && row.rating <= 0.7;
-  const badge = row.mvp ? MVP_BADGE : low ? LOW_RATING_BADGE : null;
+  const badge = row.mvp ? MVP_BADGE : isPoop(row.rating) ? LOW_RATING_BADGE : null;
   const pinned = badge ? `<div style="display:flex;position:absolute;right:-7px;bottom:-7px">${badge}</div>` : "";
   return `<div style="display:flex;align-items:center;gap:${AVATAR_GAP}px">` +
     `<div style="display:flex;position:relative">${avatar(row, src)}${pinned}</div>` +
@@ -238,42 +288,70 @@ function table(result: MatchResult, has: HasImage): string {
   const rated = rows.some(r => r.rating !== null);
   const cols = columns(rated, rows.some(r => r.kast !== null));
   const room = nickRoom(cols);
+  const statFlex = flexOf(cols);
 
-  const cellStyle = (flex: number, first: boolean, extra: string) =>
-    `display:flex;align-items:center;justify-content:${first ? "flex-start" : "center"};flex:${flex};` +
-    `padding:${first ? `14px ${PLAYER_PADDING}px` : "14px 4px"};${extra}`;
-
-  const headCell = (flex: number, first: boolean, label: string) =>
-    `<div style="${cellStyle(flex, first, `font-size:18px;font-weight:700;color:${COLOR.muted};padding-top:13px;padding-bottom:13px`)}">` +
-    `<div style="display:flex">${escapeHtml(label)}</div></div>`;
-  // A row is the tinted player block, the split, then the figures; the rule stops at the split.
-  const statFlex = cols.reduce((sum, c) => sum + c.flex, 0);
-  const rule = (ruled: boolean) => ruled ? `;border-top:1px solid ${COLOR.line}` : "";
-  const line = (player: string, figures: string, ruled: boolean, strip = false, rating: number | null = null) =>
-    `<div style="display:flex">` +
-    `<div style="display:flex;flex:${PLAYER_FLEX};background:${strip ? COLOR.strip : COLOR.side}${rowFade(rating, 0.10, 0.066, true)}${rule(ruled)}">${player}</div>` +
-    `<div style="display:flex;width:${SPLIT}px;background:${COLOR.bg}"></div>` +
-    `<div style="display:flex;flex:${statFlex};background:${strip ? COLOR.strip : COLOR.panel}${rowFade(rating, 0.066, 0, false)}${rule(ruled)}">${figures}</div></div>`;
-
-  // The header is a strip of its own, split from the rows by the same gap as the columns.
-  const head = line(headCell(1, true, t("scorePlayer")), cols.map(c => headCell(c.flex, false, c.head)).join(""), false, true) +
-    `<div style="display:flex;height:${SPLIT}px;background:${COLOR.bg}"></div>`;
-
+  const head = line(statFlex, cell(1, true, HEAD, label(t("scorePlayer"))), cols.map(c => cell(c.flex, false, HEAD, label(c.head))).join(""), false, true, null);
   const body = rows.map((row, i) => {
     const cells = cols.map(c => {
       const { style, body } = c.cell(row);
-      return `<div style="${cellStyle(c.flex, false, `font-size:26px${style}`)}">${body}</div>`;
+      return cell(c.flex, false, `font-size:26px${style}`, body);
     }).join("");
-    return line(`<div style="${cellStyle(1, true, "")}">${playerCell(row, room, has(avatarSrc(i)) ? avatarSrc(i) : null)}</div>`, cells, i > 0, false, row.rating);
+    return line(statFlex, cell(1, true, "", playerCell(row, room, has(avatarSrc(i)) ? avatarSrc(i) : null)), cells, i > 0, false, fadeTier(row.rating));
   }).join("");
 
-  return `<div style="display:flex;flex-direction:column;margin:${INSET}px;background:${COLOR.panel};border-radius:8px;border:${EDGE}px solid ${tint(COLOR.text, 0.08)};overflow:hidden">${head}${body}</div>`;
+  return tableShell(head, body);
 }
 
 // The whole card, drawn around the images the renderer has; line-height pinned to Geist's own, not satori's "normal".
 export function cardMarkup(result: MatchResult, has: HasImage): string {
   return `<div style="display:flex;flex-direction:column;width:${CARD_WIDTH}px;background:${COLOR.bg};color:${COLOR.text};` +
     `font-family:Geist;font-size:20px;line-height:1.3">${banner(result, has(MAP_SRC))}${table(result, has)}</div>`;
+}
+
+// /shitters as a picture: the card's banner, table and poop badge, one row per member with a poop.
+// The share leads: it is what the rows are sorted by, and the fair read across busy and quiet players.
+const BOARD_COLS = [
+  { head: label(t("boardShare")), flex: 1.3, bold: true, figure: (r: SeasonTallyRow) => `${r.share}%` },
+  { head: poopBadge(26), flex: 1, bold: true, figure: (r: SeasonTallyRow) => String(r.poops) },
+  { head: label(t("boardSolo")), flex: 1, bold: false, figure: (r: SeasonTallyRow) => String(r.solo_poops) },
+  { head: label(t("boardSquad")), flex: 1, bold: false, figure: (r: SeasonTallyRow) => String(r.squad_poops) },
+];
+// The rank column, wide enough for the badge the top row wears there.
+const BOARD_RANK = BADGE + 14;
+
+export function boardMarkup(season: string, rows: SeasonTallyRow[]): string {
+  const w = CARD_WIDTH - 2 * INSET;
+  const banner = `<div style="display:flex;align-items:center;justify-content:center;gap:22px;margin:${INSET}px ${INSET}px 0;width:${w}px;height:130px;` +
+    // A warm glow behind the poop over a dark ground, a faint lift along the top: the badge reads as the light.
+    `box-sizing:border-box;border-radius:16px;border:${EDGE}px solid ${tint(COLOR.accent, 0.7)};background:${COLOR.bg};` +
+    `background-image:radial-gradient(circle at 29% 55%, ${tint(COLOR.accent, 0.26)} 0%, ${tint(COLOR.poop, 0.12)} 22%, rgba(0,0,0,0) 48%), ` +
+    `linear-gradient(0deg, ${tint(COLOR.accent, 0.06)} 0%, rgba(0,0,0,0) 40%), linear-gradient(180deg, ${tint(COLOR.text, 0.05)} 0%, rgba(0,0,0,0) 45%)">` +
+    `${poopBadge(76)}<div style="display:flex;font-size:46px;font-weight:700;letter-spacing:1px">FACEIT Season ${escapeHtml(season)}</div></div>`;
+
+  const statFlex = flexOf(BOARD_COLS);
+  const room = nickRoom(BOARD_COLS) - BOARD_RANK;
+  const head = line(statFlex, cell(1, true, HEAD, label(t("scorePlayer"))), BOARD_COLS.map(c => cell(c.flex, false, HEAD, c.head)).join(""), false, true, null);
+
+  const body = rows.map((r, i) => {
+    // The worst share wears the crowned poop in place of its rank, and the red fade of a red rating.
+    const player = `<div style="display:flex;align-items:center">` +
+      `<div style="display:flex;width:${BOARD_RANK}px;font-size:22px;font-weight:700;color:${COLOR.muted}">${i === 0 ? CROWNED_BADGE : i + 1}</div>` +
+      `<div style="display:flex;font-size:${nickSize(r.nickname, room)}px;font-weight:700;max-width:${room}px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">` +
+      `${escapeHtml(r.nickname)}</div></div>`;
+    const figures = BOARD_COLS.map(c => {
+      const text = c.figure(r);
+      // The share and count are the point; a side with none fades back.
+      const style = c.bold ? "font-size:28px;font-weight:700" : `font-size:26px${text === "0" ? `;color:${COLOR.muted}` : ""}`;
+      return cell(c.flex, false, style, label(text));
+    }).join("");
+    return line(statFlex, cell(1, true, "", player), figures, i > 0, false, i === 0 ? [COLOR.down] : null);
+  }).join("");
+
+  const legend = `<div style="display:flex;align-items:flex-start;gap:10px;margin:0 ${INSET}px ${INSET}px;font-size:16px;color:${COLOR.muted}">` +
+    `<div style="display:flex;flex:none">${poopBadge(20)}</div>${label(t("boardLegend", formatRating(POOP_MAX)))}</div>`;
+
+  return `<div style="display:flex;flex-direction:column;width:${CARD_WIDTH}px;background:${COLOR.bg};color:${COLOR.text};` +
+    `font-family:Geist;font-size:20px;line-height:1.3">${banner}${tableShell(head, body)}${legend}</div>`;
 }
 
 // Photo caption (parse_mode HTML): the tappable FACEIT link the card itself can't carry.

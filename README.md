@@ -65,6 +65,17 @@ Since late October 2026 faceit.com withholds nearly every scoreboard from anonym
 that login has expired, or when the signed-in request is refused, the bot asks anonymously. When
 the login expires — after 21 days — the log says `[faceit] FACEIT_COOKIE rejected`: copy a fresh value and restart.
 
+**Shitters.** `/shitters` posts the season's poop board to the group: every linked member who rated
+0.70 or lower — the card's 💩 badge — in a FACEIT match this season and how many times,
+and what share of their matches that is, split into solo and squad games (squad: two or more of us
+on one team). The worst share comes first — 1 poop in 3 matches ranks above 3 in 20 — and wears the
+poop with a gold crown; members with no poop, and anyone no longer linked, are left off. It is posted
+as a picture in the result card's style, poop badge and all, with a video link in the caption, and as
+text if the picture can't be drawn. **Solo games count too**, so the board is each member's whole season; each solo game
+costs the bot one faceit.com scoreboard request. Ratings are kept in the bot's own database as matches
+finish, so the command itself calls no API. FACEIT Season 10 (from 9 December 2026) was filled in once
+from the members' match history.
+
 **Birthdays.** Members add their own date with `/birthday 25-08-1990`, and on the day the bot posts
 a short toast written for them — 70 words at most, and the only AI-written message the bot sends.
 The model is told only the age they're turning; the name reaches it as a placeholder and is swapped
@@ -89,6 +100,7 @@ every hint, error and confirmation is sent privately, so the chat stays clean.
 | `/birthday <dd-mm-yyyy>` | Save your birthday, so the group gets a toast on the day. `5-3-1990` works too |
 | `/birthday` | Show the date you saved |
 | `/birthday off` | Remove it |
+| `/shitters` | The FACEIT season's 💩 board, posted to the group |
 | `/help` | The `@all` syntax — the one thing the `/` menu can't list, since `@all` isn't a command — plus every command and where a newcomer starts. Shown only to you, as a rich message with a tappable command table |
 | *someone joins* | A welcome naming them and the group, pointing at `/help`. Joining alone doesn't opt anyone into `@all` — that stays `/unmute` |
 
@@ -119,7 +131,8 @@ check. `npm run card:preview` draws a sample result card into `card-preview/` (`
 `card.png`) on Mirage, offline, so the avatars show as initials — one row per rating tier, the MVP
 star and the poop included, and `-- --loss` for the losing side; `-- --avatars` fetches the sample
 nicknames' real FACEIT avatars with `FACEIT_API_KEY`, `-- --map-id=de_nuke` picks another map, and
-`-- --send=<chat id>` with `BOT_TOKEN` set posts it to a chat. `-- --match=<match id or room URL>
+`-- --send=<chat id>` with `BOT_TOKEN` set posts it to a chat. `-- --board` draws the `/shitters` board from sample rows
+into `card-preview/board.png` instead (with `--send`, it posts that). `-- --match=<match id or room URL>
 --players=nick1,nick2` draws a real match instead, exactly as the bot would post it, treating the
 named players as linked members (the first team, without `--players`). The script reads `.env`.
 
@@ -162,9 +175,9 @@ src/
   log.ts            timestamps on console output
   types.ts          shared SQLite row and FACEIT response shapes
   adapters/         one module per external system — db, faceit (open API, faceit.com, avatars), ai,
-                    card (the result-card renderer, in a child process)
+                    card (the result-card and /shitters board renderer, in a child process)
   view/             data → strings; no I/O, no Telegram context
-  handlers/         Telegram entry points — events, results, birthdays, guards
+  handlers/         Telegram entry points — events, results, birthdays, shitters, guards
 assets/             fonts and map banners the result card is drawn with
 scripts/            dev-only, not in the image: card-preview
 ```

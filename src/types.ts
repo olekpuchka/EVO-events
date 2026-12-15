@@ -194,6 +194,24 @@ export interface ResultRow {
   avatar: string | null;
 }
 
+// One linked player's rating in a finished match, posted or not, as /shitters stores it.
+export interface RatedRow {
+  playerId: string;
+  nickname: string;
+  rating: number;
+  // MIN_PLAYERS or more linked members on the player's team — the rule a post uses.
+  squad: boolean;
+}
+
+export interface SeasonTallyRow {
+  nickname: string;
+  poops: number;
+  // Poops as a whole percentage of every rated match this season.
+  share: number;
+  solo_poops: number;
+  squad_poops: number;
+}
+
 export interface MatchResult {
   won: boolean;
   ourScore: string;
@@ -207,4 +225,6 @@ export interface MatchResult {
   scoreboardProblem?: string;
   // The board answered but isn't filled in yet; the poll holds it up to an hour after the match.
   scoreboardPending?: boolean;
+  // Every linked player's rating on the board, both sides, for /shitters.
+  ratings: RatedRow[];
 }
