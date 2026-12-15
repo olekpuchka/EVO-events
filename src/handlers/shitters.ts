@@ -6,7 +6,7 @@ import { renderBoard } from "../adapters/card.ts";
 import { getFaceitMembers, getSeasonTally, hasMatchRatings, hasPostedMatch, hasSeasonBackfill, markSeasonBackfilled, saveMatchRatings } from "../adapters/db.ts";
 import { getMatchesSince, getMatchStats, getMatchScoreboard, ChallengeError } from "../adapters/faceit.ts";
 import { linkedRatings, PENDING_SECONDS } from "./match-result.ts";
-import { groupOnly } from "./guards.ts";
+import { deleteTrigger, groupOnly } from "./guards.ts";
 import { POOP_MAX, formatRating } from "../view/card.ts";
 import { t } from "../view/i18n.ts";
 import type { FaceitMatchStats } from "../types.ts";
@@ -113,6 +113,11 @@ export async function backfillSeason(chatId: number | string): Promise<void> {
 
 // Public, like the card it tallies: a picture, the text board when it can't be drawn.
 export const showShitters = groupOnly(async (ctx: CommandContext<Context>) => {
+  await postBoard(ctx);
+  await deleteTrigger(ctx);
+});
+
+async function postBoard(ctx: CommandContext<Context>): Promise<void> {
   const rows = getSeasonTally(ctx.chat.id, SEASON.start, POOP_MAX);
   if (!rows.length) {
     await ctx.reply(t("shittersNone", SEASON.name));
@@ -128,4 +133,4 @@ export const showShitters = groupOnly(async (ctx: CommandContext<Context>) => {
     }
   }
   await ctx.reply(t("shittersBoard", SEASON.name, rows, formatRating(POOP_MAX)), { parse_mode: "HTML" });
-});
+}
