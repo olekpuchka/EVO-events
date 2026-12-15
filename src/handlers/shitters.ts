@@ -126,7 +126,7 @@ async function postBoard(ctx: CommandContext<Context>): Promise<void> {
   const png = await renderBoard(SEASON.name, rows);
   if (png) {
     try {
-      await ctx.replyWithPhoto(new InputFile(png, "shitters.png"), { caption: t("shittersCaption") });
+      await ctx.replyWithPhoto(new InputFile(png, "shitters.png"), { caption: t("shittersCaption"), parse_mode: "HTML" });
       return;
     } catch (err) {
       console.error("[shitters] photo send failed:", (err as Error).message);

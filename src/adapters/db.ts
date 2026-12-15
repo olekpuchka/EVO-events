@@ -348,6 +348,7 @@ const stmtSeasonTally = db.prepare(`
   SELECT nickname, MAX(finished_at),
          SUM(poop) AS poops,
          CAST(ROUND(100.0 * SUM(poop) / COUNT(*)) AS INTEGER) AS share,
+         COUNT(*) AS matches,
          SUM(poop AND squad = 0) AS solo_poops,
          SUM(poop AND squad = 1) AS squad_poops
   FROM (

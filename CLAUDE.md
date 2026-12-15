@@ -963,8 +963,10 @@ re-ask every solo board of the day on every poll.
 
 **Solo and squad are split** on the board, beside the total and the **share** — poops as a whole
 percentage of every rated match that season, computed in the tally's SQL so the picture and the text
-agree. Per-side counts only: an «з 14» match count beside each side was tried in a mock and dropped as
-noise. The title is `FACEIT Season 10` beside the poop, with no «Шітери» word. Each row is
+agree. The player's **match count** closes the row, the share's base: without it 1 in 2 and 8 in 16
+read as the same 50%. It sits last so the solo and squad split stays beside the poops it splits. It is
+one count for the row; an «з 14» beside each side was tried in a mock and
+dropped as noise. The title is `FACEIT Season 10` beside the poop, with no «Шітери» word. Each row is
 saved with a `squad` flag, decided by the posting rule — `MIN_PLAYERS` linked members on *that
 player's* team — so two of us queued onto opposite sides are each solo, as they are for posting. One
 board rather than two commands: it answers one question, and the split already shows whose poops came
@@ -1017,7 +1019,8 @@ FACEIT lookup per member on every command. It shares the card's render queue, so
 mid-post waits for that card. A failed render sends the text board instead, the card's own fallback
 rule; nobody on the board at all gets one line of text, no picture. A video link closes every board —
 the photo's caption, since a link drawn into the image can't be tapped, and the text board's last line;
-it lives once, as `SHITTERS_VIDEO` in `view/i18n.ts`.
+it lives once, as `SHITTERS_VIDEO` in `view/i18n.ts`, a «🔗 Зарядитися бодрістю» line with the last word
+the link, as the card's caption links only «FACEIT». It is HTML, so the caption sends with `parse_mode`.
 
 It is posted to the group with a plain reply, not privately: it is for the group to laugh at, like the
 card. The `/shitters` that asked for it is then removed through `deleteTrigger`, like every other
@@ -1029,8 +1032,8 @@ their figures back. Leaving the group is not unlinking: nothing removes a member
 though both print 33% — and more poops break a true tie.
 A share is a rate, so a short season ranks the few-match player high — 1 poop in 2 matches is 50%
 and tops the board. Accepted: a per-match rate is the fair read across members who play a lot and a
-little, and the count column beside it shows how thin a high share is. For the same reason the share
-is the first figure, ahead of the count, in the picture and the text alike. `npm run card:preview -- --board` renders it from sample rows to `card-preview/board.png`, and with
+little, and the match count on the same row shows how thin a high share is. For the same reason the share
+is the first figure, ahead of the counts, in the picture and the text alike. `npm run card:preview -- --board` renders it from sample rows to `card-preview/board.png`, and with
 `-- --send=<chat id>` posts it there with the video caption.
 
 ## FACEIT links

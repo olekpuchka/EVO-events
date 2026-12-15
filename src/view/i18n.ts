@@ -10,8 +10,8 @@ import type { SeasonTallyRow } from "../types.ts";
 
 type Label = string | ((...args: any[]) => string);
 
-// Closes every /shitters board, picture and text alike.
-const SHITTERS_VIDEO = "https://www.youtube.com/watch?v=oonNOLjvQh8";
+// Closes every /shitters board, picture and text alike; HTML, as both are sent with parse_mode HTML.
+const SHITTERS_VIDEO = `🔗 Зарядитися <a href="https://www.youtube.com/watch?v=oonNOLjvQh8">бодрістю</a>`;
 
 // What the /shitters board's figures mean, under the text board and the picture alike.
 const legend = (max: string): string =>
@@ -78,7 +78,7 @@ const LABELS = {
   faceitStatusUnavailable: "🎮 Твій акаунт FACEIT прив'язаний, але деталі зараз не завантажились.",
   faceitLinkHelp: "Надішли <code>/faceit ТвійНікнейм</code>, щоб прив'язати інший акаунт, або <code>/faceit off</code>, щоб відв'язати.",
   faceitUnlinked: "🎮 Відв'язано — твоя статистика більше не з'являтиметься в результатах матчів цієї групи.\n\nНадішли <code>/faceit ТвійНікнейм</code>, щоб прив'язати.",
-  // No per-side match count; a side with no poops is left out.
+  // One match count for the row, none per side; a side with no poops is left out.
   shittersBoard: (season: string, rows: SeasonTallyRow[], max: string) => `💩 <b>FACEIT Season ${season}</b>
 
 ${rows.map((r, i) => {
@@ -86,7 +86,7 @@ ${rows.map((r, i) => {
     r.solo_poops ? `соло ${r.solo_poops}` : "",
     r.squad_poops ? `сквад ${r.squad_poops}` : "",
   ].filter(Boolean).join(" · ");
-  return `${i + 1}. <b>${escapeHtml(r.nickname)}</b> — ${r.share}% матчів · 💩 ${r.poops} <i>(${sides})</i>`;
+  return `${i + 1}. <b>${escapeHtml(r.nickname)}</b> — ${r.share}% з ${r.matches} матчів · 💩 ${r.poops} <i>(${sides})</i>`;
 }).join("\n")}
 
 <i>💩 — ${legend(max)}</i>
@@ -98,6 +98,7 @@ ${SHITTERS_VIDEO}`,
   boardSolo: "Соло",
   boardSquad: "Сквад",
   boardShare: "% матчів",
+  boardMatches: "Матчі",
   boardLegend: legend,
   shittersNone: (season: string) => `💩 За FACEIT Season ${season} ще ніхто не отримав 💩. Тримаємось.`,
   unranked: "Без рангу",
