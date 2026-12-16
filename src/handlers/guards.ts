@@ -1,3 +1,5 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 // Context plumbing shared by every handler: replying privately, cleaning up the trigger, and the
 // group-only guard each entry point opens with. Lives beside the handlers rather than in view/
 // because all of it needs a grammy Context — it acts on an update, it doesn't render one.
@@ -61,7 +63,7 @@ type ChattyContext = Context & { chat: NonNullable<Context["chat"]> };
 // The two guards every command opens with: group chats only, and a real sender. A DM gets the
 // one-line explanation; an anonymous admin or channel post is dropped, having nobody to answer
 // privately. Wrapped rather than repeated because the cleared `default` command scope leans on it
-// — see CLAUDE.md. `from` comes through narrowed, so handlers never re-check it.
+// — see AGENTS.md. `from` comes through narrowed, so handlers never re-check it.
 export function groupOnly<C extends ChattyContext, A extends unknown[]>(
   handler: (ctx: C, from: User, ...args: A) => Promise<void>,
 ): (ctx: C, ...args: A) => Promise<void> {

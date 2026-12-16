@@ -1,3 +1,5 @@
+// Decisions: docs/faceit.md — read before changing this file.
+
 import type {
   FaceitPlayer,
   FaceitSearchItem,
@@ -117,7 +119,7 @@ export async function getAvatar(url: string | null): Promise<Uint8Array | null> 
 }
 
 // faceit.com's own API, for what the open one lacks. Cloudflare admits a current Chrome fingerprint
-// with navigation headers — see **Rating and swing** in CLAUDE.md.
+// with navigation headers — see **Rating and swing** in docs/faceit.md.
 export const CHROME = 154;
 
 // Chromium's GetGreasedUserAgentBrandVersion: the GREASE brand and the brands' order follow the major version.

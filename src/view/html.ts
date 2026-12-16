@@ -1,3 +1,5 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 // Turning values into the HTML Telegram renders. No context, no I/O — pure string work.
 
 const HTML_ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };

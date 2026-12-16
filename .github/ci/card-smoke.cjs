@@ -1,5 +1,5 @@
 // Run inside the built image by CI: every bundled map is cut to the banner's pixels, and a card renders
-// offline with both cell shapes and both badges, then the /shitters board. Why each matters: CLAUDE.md, CI.
+// offline with both cell shapes and both badges, then the /shitters board. Why each matters: AGENTS.md, CI.
 const { readFileSync, readdirSync } = require("node:fs");
 
 // A JPEG's pixel size from its start-of-frame marker; null for anything that isn't a readable JPEG.

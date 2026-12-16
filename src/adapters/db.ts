@@ -1,3 +1,5 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 import { DatabaseSync, type StatementSync, type SQLInputValue } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -403,7 +405,7 @@ export function markSeasonBackfilled(chatId: ChatId, season: string): void {
 
 /* ── Birthdays ──────────────────────────────────────────────────────────────
  * Its own table, not columns on `members`: there is no migration step here (see **Schema** in
- * CLAUDE.md), so a new column would never reach the members.db on the volume and every statement
+ * AGENTS.md), so a new column would never reach the members.db on the volume and every statement
  * naming it would throw at boot. A whole new table is the one schema change this setup can take. */
 
 db.exec(`
@@ -422,7 +424,7 @@ db.exec(`
 // `greeted_on` is the *day* the last greeting went out, and an edit never touches it — so the
 // sweep's "have we greeted them for today?" is a direct comparison no edit can confuse. Storing a
 // year instead, and deciding at write time whether an edit invalidated it, produced four separate
-// duplicate-toast bugs; see **Birthdays** in CLAUDE.md.
+// duplicate-toast bugs; see **Birthdays** in docs/birthdays.md.
 const stmtSetBirthday = db.prepare(`
   INSERT INTO birthdays (chat_id, user_id, birth_date)
   VALUES (?, ?, ?)

@@ -1,3 +1,5 @@
+// Decisions: docs/birthdays.md — read before changing this file.
+
 // Birthdays: the `/birthday` command and the daily sweep that greets whoever has one today.
 // Split from events.ts for the same reason results.ts is — it shares no state with the event
 // lifecycle and changes for its own reasons (a calendar, not an RSVP).
@@ -14,7 +16,7 @@ import type { DueBirthdayRow } from "../types.ts";
 
 // The same three-way shape as `/faceit`: no argument reports, `off` removes, anything else is a
 // value to store. An argument rather than three commands, so it costs one menu row — see
-// **Command menu** in CLAUDE.md.
+// **Command menu** in AGENTS.md.
 export const registerBirthday = groupOnly(async (ctx: CommandContext<Context>, from) => {
   const { iso: today } = todayInGroupTz();
   const arg = ctx.match?.trim();
@@ -62,7 +64,7 @@ export const registerBirthday = groupOnly(async (ctx: CommandContext<Context>, f
 
 // A transient send failure retries forever, so the *cost* is bounded instead of the retry: the
 // toast is written once and a retry pays for the send alone. In memory, like the event caches in
-// events.ts. See **Birthdays** in CLAUDE.md.
+// events.ts. See **Birthdays** in docs/birthdays.md.
 const phraseCache = new Map<string, string>();
 
 // Never cached — holding it would keep shipping the canned toast after the API recovered.

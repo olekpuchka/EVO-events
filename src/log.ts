@@ -1,3 +1,5 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 // Stamps every console line — container stdout has no timestamps of its own.
 const LOG_TZ = "CET"; // the 🇪🇺 half of every event time; the host runs UTC
 

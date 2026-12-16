@@ -1,5 +1,7 @@
+// Decisions: docs/card.md — read before changing this file.
+
 // Child process: card markup + image data URIs on stdin (JSON) → PNG on stdout, then exit.
-// One render per process — resvg-js leaks native memory on raster images, see **Result card**.
+// One render per process — resvg-js leaks native memory on raster images, see docs/card.md.
 
 import { readFileSync } from "node:fs";
 import { crc32, deflateSync } from "node:zlib";

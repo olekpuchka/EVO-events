@@ -1,5 +1,7 @@
+// Decisions: docs/card.md — read before changing this file.
+
 // Result card and /shitters board rendering: runs card-worker.ts in a child process and returns its PNG.
-// A child per render keeps the renderer's memory out of the bot — see **Result card** in CLAUDE.md.
+// A child per render keeps the renderer's memory out of the bot — see docs/card.md.
 
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";

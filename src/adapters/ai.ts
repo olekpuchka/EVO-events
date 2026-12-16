@@ -1,3 +1,5 @@
+// Decisions: docs/birthdays.md — read before changing this file.
+
 // The only module that constructs an LLM client. Everything about *what* is said
 // lives in view/prompt.ts, and everything about judging the reply in
 // view/phrase.ts — this file is the call, the retry and the fallback.
@@ -39,7 +41,7 @@ async function generateOnce(prompt: string, checks: PhraseChecks): Promise<Phras
     max_tokens: MAX_TOKENS,
     temperature: 0.8,
     // A DeepSeek extension absent from the SDK types, spread in. Disabled deliberately —
-    // see **The AI call** in CLAUDE.md before re-enabling it.
+    // see **The AI call** in docs/birthdays.md before re-enabling it.
     ...({ thinking: { type: "disabled" } } as object),
   });
   const text = chat.choices[0]?.message?.content?.trim();

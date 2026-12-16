@@ -1,3 +1,5 @@
+// Decisions: docs/faceit.md — read before changing this file.
+
 // Match results: turning a finished FACEIT match into the scoreboard the group sees. Split from
 // handlers.ts because it changes for entirely different reasons — FACEIT's API shape rather than
 // Telegram UX — and shares no state with the event lifecycle.

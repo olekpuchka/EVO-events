@@ -1,3 +1,5 @@
+// Decisions: docs/events.md — read before changing this file.
+
 // Event data → the strings and keyboards Telegram shows. No database, no API calls, no context.
 //
 // The squad cap lives here because it decides what renders: which keyboard, and how many seats

@@ -32,8 +32,14 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Test
+        run: npm test
+
+      - name: Agent docs
+        run: node .github/ci/agent-docs.cjs
+
   # The image is what production runs, and typecheck can't see inside it — a library that won't
-  # load there shipped once and crashed the bot. See **CI** in CLAUDE.md.
+  # load there shipped once and crashed the bot. See **CI** in AGENTS.md.
   image:
     runs-on: ubuntu-latest
     steps:

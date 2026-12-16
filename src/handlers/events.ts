@@ -1,3 +1,5 @@
+// Decisions: docs/events.md (/faceit: docs/faceit.md) — read before changing this file.
+
 import { trackMember, getMembers, setNotifications, getNotificationsStatus, saveEvent, saveRsvp, getRsvps, getEventBaseText, scheduleUnpin, scheduleReminder, getActiveEvents, deleteEventData, getReminderMessageId, setFaceitAccount, getFaceitAccount, clearFaceitAccount } from "../adapters/db.ts";
 import { buildMention, escapeHtml } from "../view/html.ts";
 import { sendEphemeral, sendEphemeralRich, deleteTrigger, groupOnly } from "./guards.ts";

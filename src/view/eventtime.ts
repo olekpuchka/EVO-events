@@ -1,3 +1,5 @@
+// Decisions: docs/events.md — read before changing this file.
+
 // Event times: finding "22:00" in an @all message, resolving it to a timestamp in the poster's
 // zone, and writing both zones back into the pinned text. Touches only the clock — no Telegram,
 // no database, no network.

@@ -126,8 +126,8 @@ node --env-file=.env bot.ts
 
 The SQLite file is created at `app/data/` on first run (gitignored). The first match post also
 downloads `node-tls-client`'s native library into your temp directory; the Docker image ships it
-pre-installed instead. `npm run dev` restarts on change; `npm run typecheck` is the
-check. `npm run card:preview` draws a sample result card into `card-preview/` (`card.html` and
+pre-installed instead. `npm run dev` restarts on change; `npm run typecheck` and `npm test` are the
+checks. `npm run card:preview` draws a sample result card into `card-preview/` (`card.html` and
 `card.png`) on Mirage, offline, so the avatars show as initials — one row per rating tier, the MVP
 star and the poop included, and `-- --loss` for the losing side; `-- --avatars` fetches the sample
 nicknames' real FACEIT avatars with `FACEIT_API_KEY`, `-- --map-id=de_nuke` picks another map, and
@@ -163,8 +163,7 @@ Everything is set through environment variables, all read in one place,
 | `EU_TIMEZONE_MEMBERS` | empty | Comma-separated user IDs whose typed times mean CET rather than Kyiv |
 | `UV_THREADPOOL_SIZE` | `8` in the image, CPU cores × 2 locally | Node's libuv threadpool, which faceit.com requests share with DNS; at most half of it goes to them |
 
-> A Dockerfile `ENV` beats the default in `src/config.ts`, so changing one alone won't reach the
-> container — change both.
+> Defaults live only in `src/config.ts`; the Dockerfile sets just `DATA_DIR` and `UV_THREADPOOL_SIZE`.
 
 ## Project structure
 
@@ -179,6 +178,9 @@ src/
   view/             data → strings; no I/O, no Telegram context
   handlers/         Telegram entry points — events, results, birthdays, shitters, guards
 assets/             fonts and map banners the result card is drawn with
+docs/               design decisions per feature, linked from AGENTS.md
+test/               node:test suites: the pure view/ modules and the post builder
+.agents/skills/     coding-agent workflows (skills), shared by Codex and Claude Code
 scripts/            dev-only, not in the image: card-preview
 ```
 
@@ -202,9 +204,9 @@ manually from the Actions tab against the commit SHA you want.
 
 ## Contributing
 
-Branch, open a PR against `main`, let [CI](.github/workflows/ci.yml) typecheck it and smoke-test
-the Docker image. Merging
-deploys to production, so keep `main` green — run `npm run typecheck` before you push.
+Branch, open a PR against `main`, let [CI](.github/workflows/ci.yml) typecheck and test it and smoke-test
+the Docker image. A source change updates its docs in the same PR (the `release` skill checks it). Merging
+deploys to production, so keep `main` green — run `npm run typecheck` and `npm test` before you push.
 
 Since the merge is the release, fold the version bump into the change's own commit rather than a
 separate `chore: release`:
@@ -214,11 +216,13 @@ npm version <patch|minor|major> --no-git-tag-version   # bumps package.json + lo
 git commit -am "feat: ..."                             # change and bump together
 ```
 
-Keep this README and [CLAUDE.md](CLAUDE.md) current in the same change as the code. CLAUDE.md
-documents the decisions behind the non-obvious parts, and the traps worth knowing before you change
-them: there are no schema migrations (which is why birthdays live in a table of their own), the
-birthday prompt and its output checks are deliberately split across three modules, and several
-behaviours that read as bugs are intentional.
+Keep this README, [AGENTS.md](AGENTS.md) and [docs/](docs/) current in the same change as the code.
+AGENTS.md holds the rules every change needs and points to one file per feature under `docs/`; Codex
+reads it directly, and `CLAUDE.md` only imports it for Claude Code. Together they document the
+decisions behind the non-obvious parts, and the traps worth knowing before you change them: there
+are no schema migrations (which is why birthdays live in a table of their own), the birthday prompt
+and its output checks are deliberately split across three modules, and several behaviours that read
+as bugs are intentional.
 
 ## License
 
