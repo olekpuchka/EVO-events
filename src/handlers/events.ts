@@ -127,15 +127,17 @@ export const mentionAll = groupOnly(async (ctx: HearsContext<Context>, from, mes
   await deleteTrigger(ctx);
 });
 
-// Unpin an event that is over, whether it ended or was cancelled. "not found" just means someone
-// unpinned it by hand, so only anything else is logged. Never throws: callers have cleanup to run
-// after this (buttons, reminder, rows) and nothing retries once the scheduled row is gone.
+// Unpin an event that is over, whether it ended or was cancelled. Never throws: callers have
+// cleanup to run after this (buttons, reminder, rows) and nothing retries once the row is gone.
 export async function unpinEventMessage(api: Api, chatId: number | string, messageId: number): Promise<void> {
   try {
     await api.unpinChatMessage(chatId, messageId);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (!message.includes("message to unpin not found")) {
+    // Logged, not swallowed, so a pin left stuck still leaves a trace.
+    if (message.includes("message to unpin not found")) {
+      console.warn(`[unpin] not found (unpinned by hand, or deleted): message ${messageId}`);
+    } else {
       console.error("[unpin] failed:", message);
     }
   }
