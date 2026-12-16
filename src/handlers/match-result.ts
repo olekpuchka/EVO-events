@@ -1,3 +1,5 @@
+// Decisions: docs/faceit.md — read before changing this file.
+
 // Finished FACEIT match → the MatchResult both renderers draw. Apart from results.ts because it
 // imports no database, so scripts/card-preview.ts can build a real match through it.
 
@@ -30,10 +32,14 @@ export function linkedRatings(stats: FaceitMatchStats, ids: Set<string>, board: 
   return { rows, linked: ours.length };
 }
 
+// What buildMatchResult fetches; the tests pass fakes, everything else the real ones.
+const FACEIT = { getMatchDetails, getMatchScoreboard };
+
 export async function buildMatchResult(
   stats: FaceitMatchStats,
   registeredIds: Set<string>,
-  matchId: string
+  matchId: string,
+  faceit: typeof FACEIT = FACEIT
 ): Promise<MatchResult | null> {
   const round = stats.rounds?.[0];
   if (!round) return null;
@@ -54,13 +60,13 @@ export async function buildMatchResult(
   if (registered.length < MIN_PLAYERS) return null;
 
   // Details (roster avatars) only for a match that will post; unavailable, it is never posted.
-  const matchDetails = await getMatchDetails(matchId);
+  const matchDetails = await faceit.getMatchDetails(matchId);
   if (!matchDetails) return null;
 
   // Best-effort: a failed scoreboard drops Rating and Elo and is reported, not thrown; a challenge is rethrown.
   let scoreboardProblem: string | undefined;
   let scoreboardPending = false;
-  const board = await getMatchScoreboard(matchId).catch(err => {
+  const board = await faceit.getMatchScoreboard(matchId).catch(err => {
     if (err instanceof ChallengeError) throw err;
     scoreboardProblem = (err as Error).message;
     scoreboardPending = err instanceof ScoreboardNotReadyError;

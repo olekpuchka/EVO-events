@@ -1,6 +1,8 @@
+// Decisions: docs/birthdays.md — read before changing this file.
+
 // Everything said *to* the model for a birthday toast: the system prompt, the angle and register
 // roulette, and the retry correction. Pure — it builds strings and the checks the reply is judged
-// against, but never calls anything. See **Birthday phrases** in CLAUDE.md.
+// against, but never calls anything. See **Birthday phrases** in docs/birthdays.md.
 
 import type { PhraseRequest, RejectReason } from "../types.ts";
 
@@ -69,7 +71,7 @@ const BIRTHDAY_REGISTERS = [
   " Voice: a deliberately dry official document — clauses, sections, procedure — that keeps slipping into real warmth and pretending it didn't.",
 ];
 
-// A number actually sent to the model, and enforced by `maxWords` — see CLAUDE.md for calibration.
+// A number actually sent to the model, and enforced by `maxWords` — see docs/birthdays.md for calibration.
 const MAX_WORDS = 70;
 
 // Prefer what hasn't been out lately, fall back to the full pool once everything is stale.

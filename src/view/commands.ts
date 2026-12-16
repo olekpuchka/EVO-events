@@ -1,3 +1,5 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 // The one list of commands: bot.ts publishes it as Telegram's menu, helpBlocks prints it. Adding
 // one means an entry here plus its `bot.command(...)` handler.
 // Type-only import — i18n.ts imports this list at runtime, so a value import back would cycle.

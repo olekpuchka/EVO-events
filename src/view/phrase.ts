@@ -1,10 +1,12 @@
+// Decisions: docs/birthdays.md — read before changing this file.
+
 // Everything done *to* the model's reply before it can be sent: sanitizing, the
 // checks that reject a phrase, swapping P1 back to the member's name, and the
 // emoji. Pure, and the mirror of prompt.ts — that module decides what to ask for
 // and what the answer will be judged against, this one applies the verdict.
 //
 // `finalizePhrase` returns a verdict: the phrase, or why it can't ship. The caller retries
-// once before falling back; see **The AI call** in CLAUDE.md.
+// once before falling back; see **The AI call** in docs/birthdays.md.
 
 import type { PhraseChecks, PhraseVerdict } from "../types.ts";
 
@@ -54,7 +56,7 @@ const TERM_RX: [RegExp, string][] = TERM_FIX.map(([canon, spellings]) => [
 ]);
 
 // «Звісно, ось повідомлення в заданому стилі: …» shipped once. Stripped, not rejected — silently,
-// so it matches only a bare handover; see **The AI call** in CLAUDE.md for why it is this narrow.
+// so it matches only a bare handover; see **The AI call** in docs/birthdays.md for why it is this narrow.
 const PREAMBLE =
   /^(?:звісно|гаразд|окей|добре|sure|okay|of course)?[,\s]*(?:ось|here'?s|here is)\s+(?:the\s+|твоє\s+|ваше\s+)?(?:повідомленн\p{L}*|message)(?:\s+(?:в|у)\s+заданому\s+\p{L}+|\s+(?:as|you)\s+\p{L}+(?:\s+\p{L}+)?)?\s*:\s+/iu;
 

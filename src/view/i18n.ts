@@ -1,3 +1,5 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 // Every user-visible string. Ukrainian only — the group is Ukrainian, and the EN branch was
 // never a real second language: its AI style block was one sentence against UA's full one, and
 // the phrase checks only ever ran for UA. Dropping it also drops the trap where a missing key

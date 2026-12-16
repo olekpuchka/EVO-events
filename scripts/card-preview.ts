@@ -1,3 +1,5 @@
+// Decisions: docs/card.md — read before changing this file.
+
 // Renders a sample result card: card-preview/card.html for a browser, card-preview/card.png as posted.
 // `npm run card:preview -- [--loss] [--unrated] [--nicks=a,b] [--map-id=de_nuke] [--avatars] [--send=<chat id>]`
 // `--match=<id or room URL> [--players=a,b]` builds a real match instead; --players names our linked members.

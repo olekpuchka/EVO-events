@@ -7,6 +7,11 @@ node_modules
 *.log
 README.md
 CLAUDE.md
+AGENTS.md
+docs
+.agents
+.claude
+test
 LICENSE
 
 # Secrets — keep them out of the build context entirely, not just out of the COPY list

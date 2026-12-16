@@ -1,3 +1,5 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 // Shared type definitions: SQLite row shapes, FACEIT API responses, birthday phrases,
 // and the rendered match result.
 // Everything here is type-only — it erases completely at runtime.

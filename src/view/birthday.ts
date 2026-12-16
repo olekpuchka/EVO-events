@@ -1,3 +1,5 @@
+// Decisions: docs/birthdays.md — read before changing this file.
+
 // Birthday dates: parsing what a member types, turning a stored date back into their format,
 // and answering "what day is it in the group's zone". Pure — no Telegram, no database, no
 // network. The clock is the only thing it reads.

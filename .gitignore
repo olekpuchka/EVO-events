@@ -25,3 +25,6 @@ data/
 
 # npm run card:preview output
 card-preview/
+
+# Claude Code local settings — .claude/ is tracked only for the skills link
+.claude/settings.local.json

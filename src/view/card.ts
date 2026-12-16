@@ -1,3 +1,5 @@
+// Decisions: docs/card.md — read before changing this file.
+
 // Match result → the HTML satori renders into the result card, plus its caption; the /shitters board too.
 // Only the flexbox subset satori supports: every element with children is `display:flex`.
 

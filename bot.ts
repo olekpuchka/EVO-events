@@ -1,3 +1,5 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 import "./src/log.ts"; // first — ESM runs imports in order, so startup warnings are stamped too
 import { Bot } from "grammy";
 import type { BotCommand } from "@grammyjs/types";

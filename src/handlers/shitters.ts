@@ -1,3 +1,5 @@
+// Decisions: docs/shitters.md — read before changing this file.
+
 // /shitters: who rated at the poop badge's level this FACEIT season, solo games included. Ratings are
 // stored as matches finish, and a season that began before this shipped is filled in once from history.
 
