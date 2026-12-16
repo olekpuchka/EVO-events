@@ -9,13 +9,9 @@ FROM node:24-slim
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Non-secret config; runtime env (JustRunMy.App → Settings) overrides any of it.
-# KEEP IN SYNC: an ENV here beats the fallback in src/config.ts, so changing a code default
-# alone never reaches the container.
+# Defaults live in src/config.ts; an ENV here only where the image needs its own value.
+# Runtime env (JustRunMy.App → Settings) overrides it.
 ENV DATA_DIR=/app/data
-ENV FACEIT_POLL_MINUTES=20
-# Empty means everyone is on Kyiv time.
-ENV EU_TIMEZONE_MEMBERS=""
 
 # Secrets stay out of the image — ENV is readable via `docker history`. Supply at runtime:
 # BOT_TOKEN and FACEIT_API_KEY (required), FACEIT_COOKIE and DEEPSEEK_API_KEY (optional).

@@ -1,9 +1,10 @@
+// Decisions: AGENTS.md (cross-feature) — read before changing this file.
+
 // Every environment read in the project, in one place. Imports nothing, so any module can pull it
 // in without dragging along a database or a network client. Values are coerced and clamped here
 // but never rejected — bot.ts owns the "refuse to start" decision.
 //
-// A default here is half of a pair: the Dockerfile carries an `ENV` for the same variable and wins
-// at runtime, so changing one alone never reaches the container. See CLAUDE.md.
+// The only place a default lives; the Dockerfile sets just DATA_DIR and UV_THREADPOOL_SIZE. See AGENTS.md.
 //
 // `||` not `??` throughout: an empty `VAR=` left in a .env reads as unset, not as "".
 
@@ -23,7 +24,6 @@ export const FACEIT_COOKIE = (cookieInput.match(/__Host-FaceitGatewayAuthorizati
 export const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || "";
 
 // app/data inside the project; the image overrides this with the absolute /app/data volume mount.
-// The deliberate exception to the keep-in-sync rule above — the two values differ on purpose.
 export const DATA_DIR = process.env.DATA_DIR || "./app/data";
 
 // Floored at 5 so a typo can't turn the poll into a hammer.
