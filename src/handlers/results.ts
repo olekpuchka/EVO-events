@@ -8,9 +8,9 @@ import { getFaceitMembers, hasPostedMatch, markMatchPosted, saveMatchRatings } f
 import { FACEIT_POLL_MINUTES } from "../config.ts";
 import { getRecentMatches, getMatchStats, getMatchDetails, getAvatar, matchRoomUrl } from "../adapters/faceit.ts";
 import { buildMatchResult, PENDING_SECONDS } from "./match-result.ts";
-import { recordRatings } from "./shitters.ts";
+import { postBoard, recordRatings } from "./shitters.ts";
 import { renderCard, bundledMap } from "../adapters/card.ts";
-import { cardCaption, eloArrow, eloPairText, formatKast, formatRating, formatSwing } from "../view/card.ts";
+import { cardCaption, eloArrow, eloPairText, formatKast, formatRating, formatSwing, hasPoop } from "../view/card.ts";
 import { t } from "../view/i18n.ts";
 import { InputFile, type Api } from "grammy";
 import type { RichText, RichBlockTableCell } from "@grammyjs/types";
@@ -109,6 +109,8 @@ export async function autoPostResult(api: Api, chatId: number | string): Promise
 
   // Set once a match is held: the rest are still tried, so each scoreboard gets its own hold, but post after it.
   let holding = false;
+  // Set when a posted card shows a poop.
+  let poop = false;
   for (const [matchId, finishedAt] of sortedMatches) {
     const heldKey = `${chatId}:${matchId}`;
     const settle = (): void => { markMatchPosted(chatId, matchId); heldOnce.delete(heldKey); };
@@ -169,5 +171,8 @@ export async function autoPostResult(api: Api, chatId: number | string): Promise
     settle();
     try { saveMatchRatings(chatId, matchId, finishedAt, result.ratings); } catch (err) { console.error("[shitters] ratings save failed:", (err as Error).message); }
     console.log("[faceit] auto-posted result");
+    poop ||= hasPoop(result.rows);
   }
+  // One board per poll, after every post and save, so it counts them all; a failure costs only the board.
+  if (poop) await postBoard(api, chatId).catch(err => console.error("[shitters] board after result failed:", (err as Error).message));
 }

@@ -3,7 +3,7 @@
 // /shitters: who rated at the poop badge's level this FACEIT season, solo games included. Ratings are
 // stored as matches finish, and a season that began before this shipped is filled in once from history.
 
-import { InputFile, type CommandContext, type Context } from "grammy";
+import { InputFile, type Api, type CommandContext, type Context } from "grammy";
 import { renderBoard } from "../adapters/card.ts";
 import { getFaceitMembers, getSeasonTally, hasMatchRatings, hasPostedMatch, hasSeasonBackfill, markSeasonBackfilled, saveMatchRatings } from "../adapters/db.ts";
 import { getMatchesSince, getMatchStats, getMatchScoreboard, ChallengeError } from "../adapters/faceit.ts";
@@ -115,24 +115,24 @@ export async function backfillSeason(chatId: number | string): Promise<void> {
 
 // Public, like the card it tallies: a picture, the text board when it can't be drawn.
 export const showShitters = groupOnly(async (ctx: CommandContext<Context>) => {
-  await postBoard(ctx);
+  const thread = ctx.msg.is_topic_message ? ctx.msg.message_thread_id : undefined;
+  if (!await postBoard(ctx.api, ctx.chat.id, thread)) await ctx.reply(t("shittersNone", SEASON.name));
   await deleteTrigger(ctx);
 });
 
-async function postBoard(ctx: CommandContext<Context>): Promise<void> {
-  const rows = getSeasonTally(ctx.chat.id, SEASON.start, POOP_MAX);
-  if (!rows.length) {
-    await ctx.reply(t("shittersNone", SEASON.name));
-    return;
-  }
+// Also sent by the poll after a result card that shows a poop. False, sending nothing, when nobody is listed.
+export async function postBoard(api: Api, chatId: number | string, thread?: number): Promise<boolean> {
+  const rows = getSeasonTally(chatId, SEASON.start, POOP_MAX);
+  if (!rows.length) return false;
   const png = await renderBoard(SEASON.name, rows);
   if (png) {
     try {
-      await ctx.replyWithPhoto(new InputFile(png, "shitters.png"), { caption: t("shittersCaption"), parse_mode: "HTML" });
-      return;
+      await api.sendPhoto(chatId, new InputFile(png, "shitters.png"), { caption: t("shittersCaption"), parse_mode: "HTML", message_thread_id: thread });
+      return true;
     } catch (err) {
       console.error("[shitters] photo send failed:", (err as Error).message);
     }
   }
-  await ctx.reply(t("shittersBoard", SEASON.name, rows, formatRating(POOP_MAX)), { parse_mode: "HTML" });
+  await api.sendMessage(chatId, t("shittersBoard", SEASON.name, rows, formatRating(POOP_MAX)), { parse_mode: "HTML", message_thread_id: thread });
+  return true;
 }
