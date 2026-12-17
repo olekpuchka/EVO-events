@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { extractEventName, eventPickerLine, pendingMembers, buildMentionedBlock, isSquadFull, MAX_PLAYERS } from "../src/view/render.ts";
 import { escapeHtml, escapeAiHtml, buildMention } from "../src/view/html.ts";
-import { formatRating, formatSwing, eloArrow, POOP_MAX } from "../src/view/card.ts";
+import { formatRating, formatSwing, eloArrow, POOP_MAX, hasPoop } from "../src/view/card.ts";
+import type { ResultRow } from "../src/types.ts";
 
 const poster = '<a href="tg://user?id=1">Nick: the Great</a>';
 
@@ -47,4 +48,11 @@ test("both renderers' figures: a true minus, no zero arrow, and the poop line", 
   assert.equal(eloArrow(-23), "↓23");
   assert.equal(eloArrow(0), "");
   assert.equal(POOP_MAX, 0.7);
+});
+
+test("a poop on the card sends the board; the MVP star takes the badge slot", () => {
+  const row = (rating: number | null, mvp = false) => ({ rating, mvp }) as ResultRow;
+  assert.equal(hasPoop([row(1.1), row(0.7)]), true);
+  assert.equal(hasPoop([row(1.1), row(0.71), row(null)]), false);
+  assert.equal(hasPoop([row(0.6, true)]), false);
 });

@@ -18,6 +18,8 @@ changing what it covers — many decisions here look like bugs and are not.
   six seconds.
 - The board is a picture from the card renderer, with the text board as its fallback and
   `SHITTERS_VIDEO` closing both.
+- A result card showing a poop (`hasPoop` in `view/card.ts`) is followed by `postBoard`, once per poll,
+  after every post's ratings are saved.
 - Listed: members linked today with at least one poop, sorted by exact share, more poops breaking a tie.
 
 ## Shitters
@@ -126,6 +128,14 @@ the link, as the card's caption links only «FACEIT». It is HTML, so the captio
 It is posted to the group with a plain reply, not privately: it is for the group to laugh at, like the
 card. The `/shitters` that asked for it is then removed through `deleteTrigger`, like every other
 command's — that matters only for a trigger sent plainly, since an ephemeral one is already hidden.
+
+**A result card that shows a poop is followed by the board**, from the poll, once per poll however
+many of its posts show one, after the last of them:
+`hasPoop` in `view/card.ts` is the card's own badge rule, so a poop hidden under the MVP star sends
+nothing. It runs after every post's ratings are saved, so the board already counts them, and a failed
+board is logged without touching the posted result. An empty board sends nothing there — the
+«nobody yet» line answers `/shitters` alone — and the command passes its topic, which `ctx.reply` used to add. Solo games are never posted, so they never send it.
+
 Only members **linked today** with at least one poop are listed — a rating is never deleted, so
 someone who ran `/faceit off` would otherwise sit on the board all season, and linking again brings
 their figures back. Leaving the group is not unlinking: nothing removes a member's row (see

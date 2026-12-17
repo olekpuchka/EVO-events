@@ -51,6 +51,8 @@ its `faceit_elo` column with it (see **Schema** for why a leftover column is har
 
 Matches post **oldest first**. They were sorted by member count first, but only so that the squad
 match would own a swing it shared with a solo game — a question exact per-match Elo no longer asks.
+A poll whose posted cards show a poop ends with the `/shitters` board, once, after the last post
+(see **The picture and who is listed** in `docs/shitters.md`).
 
 The table is **three columns** — player with Elo, rating with swing, K/D/A with ADR — each cell
 holding two lines under a header naming both. KAST joins ADR's line (`98.6 · 79%`) rather than

@@ -71,7 +71,8 @@ how many matches they played and what share of them that is, split into solo and
 on one team). The worst share comes first — 1 poop in 3 matches ranks above 3 in 20 — and wears the
 poop with a gold crown; members with no poop, and anyone no longer linked, are left off. It is posted
 as a picture in the result card's style, poop badge and all, with a video link in the caption, and as
-text if the picture can't be drawn; the `/shitters` message itself is removed. **Solo games count too**, so the board is each member's whole season; each solo game
+text if the picture can't be drawn; the `/shitters` message itself is removed. A result card that shows a poop is
+followed by the board, once per poll however many cards show one. **Solo games count too**, so the board is each member's whole season; each solo game
 costs the bot one faceit.com scoreboard request. Ratings are kept in the bot's own database as matches
 finish, so the command itself calls no API. FACEIT Season 10 (from 9 December 2026) was filled in once
 from the members' match history.

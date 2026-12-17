@@ -20,7 +20,8 @@ changing what it covers — many decisions here look like bugs and are not.
 - One green (`#6ADE43`) and one red (`#FF2727`); gold (`GOLD`) means a 1.80+ rating or the MVP star;
   FACEIT orange appears only on the banner.
 - MVP: a win only, the highest unrounded rating across our whole team, drawn only when a member holds
-  it. Every rating at or below `POOP_MAX` gets the poop; MVP wins over it.
+  it. Every rating at or below `POOP_MAX` gets the poop; MVP wins over it. `hasPoop` is that rule for a
+  whole card.
 - The nickname width estimate must never run short (`NICK_EM`).
 - `npm run card:preview` must show every row state. Check the tried-and-dropped list before proposing
   a visual change.
@@ -159,7 +160,8 @@ from 1.30, grey from 0.90 and the existing red below. Missing ratings stay untin
 continues across the two panels with 6.6% opacity at their split; gold doubles both, 20% and 13.2%.
 Every displayed rating at 0.70 or below gets a knocked-out poop SVG, not only the lowest — that left a second
 0.5 on the same card unmarked. The cutoff is absolute, so a lone rated row at 0.65 gets it too. MVP
-takes priority: a win topped by a 0.68 shows the star, not the poop. **Both
+takes priority: a win topped by a 0.68 shows the star, not the poop. `hasPoop` applies that same rule
+to a card's rows, so the `/shitters` board follows only a card that shows a poop. **Both
 badges sit on the avatar's bottom-right corner**, so the nickname keeps its whole line: beside the
 nickname, a badge took 40 px and `TheR0gue0ne` was clipped to «TheR0gu…»; the end of the Elo line
 was tried next and overflowed with a four-digit Elo. Row fades reuse the

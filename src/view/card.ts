@@ -216,6 +216,9 @@ export const formatRating = (rating: number): string => rating.toFixed(2);
 // The poop badge's rule, on the rounded rating the card prints; /shitters counts the same.
 export const POOP_MAX = 0.7;
 const isPoop = (rating: number | null): boolean => rating !== null && rating <= POOP_MAX;
+// Whether a row's badge is the poop: the MVP star takes the one badge slot.
+const showsPoop = (row: ResultRow): boolean => !row.mvp && isPoop(row.rating);
+export const hasPoop = (rows: ResultRow[]): boolean => rows.some(showsPoop);
 // A true minus, as wide as the plus, so a column of swings lines up.
 export const formatSwing = (swing: number): string => `${swing >= 0 ? "+" : "−"}${Math.abs(swing).toFixed(2)}%`;
 export const formatKast = (kast: number): string => `${kast}%`;
@@ -277,7 +280,7 @@ function playerCell(row: ResultRow, width: number, src: string | null): string {
     `<span style="font-size:22px;color:${COLOR.muted}">${row.eloAfter}</span>` +
     (arrow ? `<span style="font-size:22px;color:${signColor(change!)}">${arrow}</span>` : "") +
     `</div>`;
-  const badge = row.mvp ? MVP_BADGE : isPoop(row.rating) ? LOW_RATING_BADGE : null;
+  const badge = row.mvp ? MVP_BADGE : showsPoop(row) ? LOW_RATING_BADGE : null;
   const pinned = badge ? `<div style="display:flex;position:absolute;right:-7px;bottom:-7px">${badge}</div>` : "";
   return `<div style="display:flex;align-items:center;gap:${AVATAR_GAP}px">` +
     `<div style="display:flex;position:relative">${avatar(row, src)}${pinned}</div>` +
