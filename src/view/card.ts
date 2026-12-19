@@ -371,12 +371,12 @@ export function boardMarkup(season: string, rows: SeasonTallyRow[]): string {
     return line(statFlex, cell(1, true, "", player), figures, i > 0, false, i === 0 ? [COLOR.down] : r === heap ? HEAP_TIER : null);
   }).join("");
 
-  // The legend on the left, the season's total on the right.
+  // The legend on the left, the season's total on the right, on one text baseline.
   const total = `<div style="display:flex;align-items:center;gap:8px;margin-left:auto;font-size:22px;font-weight:700">` +
     `<div style="display:flex;align-items:baseline;gap:8px"><div style="display:flex;color:${COLOR.muted}">${escapeHtml(t("boardTotal"))}</div>` +
     `<div style="display:flex;font-size:28px;color:${COLOR.text}">${seasonPoops(rows)}</div></div><div style="display:flex;margin-top:-7px">${servedBadge(34)}</div></div>`;
-  const legend = `<div style="display:flex;align-items:center;gap:4px;margin:0 ${INSET}px ${INSET}px;font-size:16px;color:${COLOR.muted}">` +
-    `<div style="display:flex;flex:none;margin-top:-3px">${poopBadge(20)}</div>${label(`— ${t("boardLegend", formatRating(POOP_MAX))}`)}${total}</div>`;
+  const legend = `<div style="display:flex;align-items:baseline;gap:4px;margin:0 ${INSET}px ${INSET}px;font-size:16px;color:${COLOR.muted}">` +
+    `<div style="display:flex;flex:none;position:relative;top:4px">${poopBadge(20)}</div>${label(`— ${t("boardLegend", formatRating(POOP_MAX))}`)}${total}</div>`;
 
   return `<div style="display:flex;flex-direction:column;width:${CARD_WIDTH}px;background:${COLOR.bg};color:${COLOR.text};` +
     `font-family:Geist;font-size:20px;line-height:1.3">${banner}${tableShell(head, body)}${legend}</div>`;
