@@ -21,6 +21,7 @@ changing what it covers — many decisions here look like bugs and are not.
 - A result card showing a poop (`hasPoop` in `view/card.ts`) is followed by `postBoard`, once per poll,
   after every post's ratings are saved.
 - Listed: members linked today with at least one poop, sorted by exact share, more poops breaking a tie.
+- The single member with the most poops gets the poop's brown on their row and count; a tie marks nobody.
 - The season total is `seasonPoops` in `view/i18n.ts`, summed over the listed rows, on both boards.
 
 ## Shitters
@@ -118,7 +119,12 @@ muddy brown without a photo over it; the worst row takes the red rating fade and
 rank, the card's 32 px poop **wearing a gold crown** (`CROWNED_BADGE`, all three badges sized by `BADGE`) — on the board only, and only for
 that row. The crown replaces the poop's tip and sits on its head, tilted; it rises into the row's
 padding through a negative margin, so the top row keeps the others' height, and a side with no
-poops is a grey 0. No avatars: the board is built from the database alone, and avatars would cost a
+poops is a grey 0. The member with the **most poops** — often not the worst share, since busy players pile
+up counts — gets the poop's own brown (`COLOR.poop`) as a row fade and on their count; only when exactly one
+member holds it, since marking several tied rows says nothing about any of them. If that member is also the
+crowned row, the red stays and only the count turns brown. Tried first: an orange pill around the count, an
+orange or gold row with a left bar, green stink fumes, a heap of poops beside the nickname; the brown row
+read as the badge's own colour and needed no new shape. No avatars: the board is built from the database alone, and avatars would cost a
 FACEIT lookup per member on every command. It shares the card's render queue, so a board asked for
 mid-post waits for that card. A failed render sends the text board instead, the card's own fallback
 rule; nobody on the board at all gets one line of text, no picture. A video link closes every board —
