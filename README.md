@@ -69,7 +69,8 @@ the login expires — after 21 days — the log says `[faceit] FACEIT_COOKIE rej
 0.70 or lower — the card's 💩 badge — in a FACEIT match this season and how many times,
 how many matches they played and what share of them that is, split into solo and squad games (squad: two or more of us
 on one team). The worst share comes first — 1 poop in 3 matches ranks above 3 in 20 — and wears the
-poop with a gold crown; members with no poop, and anyone no longer linked, are left off. It is posted
+poop with a gold crown; members with no poop, and anyone no longer linked, are left off. The board closes
+with the season's total — every listed member's poops added up. It is posted
 as a picture in the result card's style, poop badge and all, with a video link in the caption, and as
 text if the picture can't be drawn; the `/shitters` message itself is removed. A result card that shows a poop is
 followed by the board, once per poll however many cards show one. **Solo games count too**, so the board is each member's whole season; each solo game

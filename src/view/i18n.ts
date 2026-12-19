@@ -15,9 +15,15 @@ type Label = string | ((...args: any[]) => string);
 // Closes every /shitters board, picture and text alike; HTML, as both are sent with parse_mode HTML.
 const SHITTERS_VIDEO = `🔗 Зарядитися <a href="https://www.youtube.com/shorts/Y7t9qNaYCGg">бодрістю</a>`;
 
+// Heads the season total on the text board and the picture alike.
+const BOARD_TOTAL = "Разом за сезон:";
+
 // What the /shitters board's figures mean, under the text board and the picture alike.
 const legend = (max: string): string =>
   `рейтинг ${max} або нижче.`;
+
+// The season's poops across the listed members, closing the text board and the picture alike.
+export const seasonPoops = (rows: SeasonTallyRow[]): number => rows.reduce((n, r) => n + r.poops, 0);
 
 // How a command is written inside a message: bare when it takes no argument, so Telegram makes it
 // tappable and one tap runs it; in <code> when it takes one, so it can be copied and edited. The
@@ -91,6 +97,8 @@ ${rows.map((r, i) => {
   return `${i + 1}. <b>${escapeHtml(r.nickname)}</b> — ${r.share}% з ${r.matches} матчів · 💩 ${r.poops} <i>(${sides})</i>`;
 }).join("\n")}
 
+${BOARD_TOTAL} <b>${seasonPoops(rows)}</b> 💩
+
 <i>💩 — ${legend(max)}</i>
 
 ${SHITTERS_VIDEO}`,
@@ -101,6 +109,7 @@ ${SHITTERS_VIDEO}`,
   boardSquad: "Сквад",
   boardShare: "% матчів",
   boardMatches: "Матчі",
+  boardTotal: BOARD_TOTAL,
   boardLegend: legend,
   shittersNone: (season: string) => `💩 За FACEIT Season ${season} ще ніхто не отримав 💩. Тримаємось.`,
   unranked: "Без рангу",
