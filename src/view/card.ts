@@ -4,7 +4,7 @@
 // Only the flexbox subset satori supports: every element with children is `display:flex`.
 
 import { escapeHtml } from "./html.ts";
-import { t } from "./i18n.ts";
+import { t, seasonPoops } from "./i18n.ts";
 import type { EloPair, MatchResult, ResultRow, SeasonTallyRow } from "../types.ts";
 
 export const CARD_WIDTH = 800;
@@ -183,6 +183,17 @@ const CROWNED_BADGE = `<div style="display:flex;margin-top:-${Math.round(BADGE *
   `<path d="M-5.6 -1.4Q0 0.2 5.6 -1.4" transform="${CROWN_AT}" fill="none" stroke="${blend(COLOR.text, 0.6, YELLOW)}" stroke-width="0.8" stroke-linecap="round" opacity="0.7"/></svg></div>`;
 const LOW_RATING_BADGE = poopBadge(BADGE);
 
+// The board's season total: the poop served on a plate between a fork and a knife.
+const SILVER = "#c9cdd3", SILVER_EDGE = blend(COLOR.bg, 0.55, SILVER);
+const servedBadge = (size: number): string => `<svg width="${Math.round(size * 38 / 26)}" height="${size}" viewBox="-7 0 38 26">` +
+  `<g fill="${SILVER}" stroke="${SILVER_EDGE}" stroke-width="0.9" stroke-linejoin="round">` +
+  `<ellipse cx="12" cy="22.8" rx="12.6" ry="2.7"/>` +
+  `<path d="M-5.6 3.6V9.4Q-5.6 11.6 -4.1 12V23.8A0.9 0.9 0 0 0 -2.3 23.8V12Q-0.8 11.6 -0.8 9.4V3.6"/>` +
+  `<path d="M26.4 3.6Q30 6 29.4 13.4H26.4ZM26.2 13.4H29.4V23.6A1.6 1.6 0 0 1 26.2 23.6Z"/></g>` +
+  `<path d="M-4.1 3.6V8.8M-2.3 3.6V8.8" stroke="${SILVER_EDGE}" stroke-width="0.7" stroke-linecap="round"/>` +
+  `<ellipse cx="12" cy="22.8" rx="8.8" ry="1.5" fill="none" stroke="${SILVER_EDGE}" stroke-width="0.6" opacity="0.6"/>` +
+  `<g transform="translate(1.6 3) scale(0.865)">${poopBody(true)}</g></svg>`;
+
 // FACEIT's rating chip: the figure bold in its tier's colour on a faint tint, over a bar filled from 0.6 to 1.6.
 function ratingChip(rating: number): string {
   const tier = ratingPaint(rating);
@@ -353,8 +364,12 @@ export function boardMarkup(season: string, rows: SeasonTallyRow[]): string {
     return line(statFlex, cell(1, true, "", player), figures, i > 0, false, i === 0 ? [COLOR.down] : null);
   }).join("");
 
-  const legend = `<div style="display:flex;align-items:flex-start;gap:10px;margin:0 ${INSET}px ${INSET}px;font-size:16px;color:${COLOR.muted}">` +
-    `<div style="display:flex;flex:none">${poopBadge(20)}</div>${label(t("boardLegend", formatRating(POOP_MAX)))}</div>`;
+  // The legend on the left, the season's total on the right.
+  const total = `<div style="display:flex;align-items:center;gap:8px;margin-left:auto;font-size:22px;font-weight:700">` +
+    `<div style="display:flex;color:${COLOR.muted}">${escapeHtml(t("boardTotal"))}</div>` +
+    `<div style="display:flex;font-size:28px;color:${COLOR.text}">${seasonPoops(rows)}</div>${servedBadge(34)}</div>`;
+  const legend = `<div style="display:flex;align-items:center;gap:10px;margin:0 ${INSET}px ${INSET}px;font-size:16px;color:${COLOR.muted}">` +
+    `<div style="display:flex;flex:none">${poopBadge(20)}</div>${label(`— ${t("boardLegend", formatRating(POOP_MAX))}`)}${total}</div>`;
 
   return `<div style="display:flex;flex-direction:column;width:${CARD_WIDTH}px;background:${COLOR.bg};color:${COLOR.text};` +
     `font-family:Geist;font-size:20px;line-height:1.3">${banner}${tableShell(head, body)}${legend}</div>`;

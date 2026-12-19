@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { extractEventName, eventPickerLine, pendingMembers, buildMentionedBlock, isSquadFull, MAX_PLAYERS } from "../src/view/render.ts";
 import { escapeHtml, escapeAiHtml, buildMention } from "../src/view/html.ts";
-import { formatRating, formatSwing, eloArrow, POOP_MAX, hasPoop } from "../src/view/card.ts";
-import type { ResultRow } from "../src/types.ts";
+import { formatRating, formatSwing, eloArrow, POOP_MAX, hasPoop, boardMarkup } from "../src/view/card.ts";
+import { t, seasonPoops } from "../src/view/i18n.ts";
+import type { ResultRow, SeasonTallyRow } from "../src/types.ts";
 
 const poster = '<a href="tg://user?id=1">Nick: the Great</a>';
 
@@ -55,4 +56,13 @@ test("a poop on the card sends the board; the MVP star takes the badge slot", ()
   assert.equal(hasPoop([row(1.1), row(0.7)]), true);
   assert.equal(hasPoop([row(1.1), row(0.71), row(null)]), false);
   assert.equal(hasPoop([row(0.6, true)]), false);
+});
+
+test("the season total sums every listed poop, on the text board and the picture alike", () => {
+  const row = (nickname: string, poops: number) =>
+    ({ nickname, poops, share: 10, matches: 20, solo_poops: poops, squad_poops: 0 }) as SeasonTallyRow;
+  const rows = [row("a", 7), row("b", 5), row("c", 1)];
+  assert.equal(seasonPoops(rows), 13);
+  assert.match(t("shittersBoard", "10", rows, "0.70"), /Разом за сезон: <b>13<\/b>/);
+  assert.match(boardMarkup("10", rows), />13<\/div><svg/);
 });

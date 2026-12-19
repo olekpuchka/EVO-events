@@ -186,6 +186,8 @@ because a flat star over a photo read as a sticker. The shadow is a `feGaussianB
 inline SVG, which resvg draws. Picked from a board that also tried a crown, a shield, a trophy, a medal,
 a laurel, sparkles, a shooting star and FACEIT's flat star. The gradient figure is `background-clip:text`,
 which satori supports.
+Silver (`SILVER`) is the `/shitters` board's alone: the plate and cutlery its season total is served on
+(see **The picture and who is listed** in `docs/shitters.md`); the result card never draws it.
 
 ## MVP, swing and the banner score
 

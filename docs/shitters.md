@@ -21,6 +21,7 @@ changing what it covers — many decisions here look like bugs and are not.
 - A result card showing a poop (`hasPoop` in `view/card.ts`) is followed by `postBoard`, once per poll,
   after every post's ratings are saved.
 - Listed: members linked today with at least one poop, sorted by exact share, more poops breaking a tie.
+- The season total is `seasonPoops` in `view/i18n.ts`, summed over the listed rows, on both boards.
 
 ## Shitters
 
@@ -124,6 +125,14 @@ rule; nobody on the board at all gets one line of text, no picture. A video link
 the photo's caption, since a link drawn into the image can't be tapped, and the text board's last line;
 it lives once, as `SHITTERS_VIDEO` in `view/i18n.ts`, a «🔗 Зарядитися бодрістю» line with the last word
 the link, as the card's caption links only «FACEIT». It is HTML, so the caption sends with `parse_mode`.
+
+**The season total** closes both boards: the picture's bottom line carries the legend on the left
+(«💩 — рейтинг…», the dash the text board's legend already used) and «Разом за сезон:» on the right,
+the label grey and the figure white, as the table splits heads from figures, beside the poop served on a
+plate between a fork and a knife (`servedBadge`, drawn there alone). The text board prints it above its
+legend. It is `seasonPoops` in `view/i18n.ts`, the **listed** rows summed — no extra query — so a member
+who unlinked takes their poops out of it with their row. Tried first as a second line under the banner's
+title; it crowded the title, and the total reads as a footer sum.
 
 It is posted to the group with a plain reply, not privately: it is for the group to laugh at, like the
 card. The `/shitters` that asked for it is then removed through `deleteTrigger`, like every other
