@@ -135,7 +135,8 @@ the link, as the card's caption links only «FACEIT». It is HTML, so the captio
 **The season total** closes both boards: the picture's bottom line carries the legend on the left
 («💩 — рейтинг…», the dash the text board's legend already used) and «Разом за сезон:» on the right,
 the label grey and the figure white, as the table splits heads from figures, beside the poop served on a
-plate between a fork and a knife (`servedBadge`, drawn there alone). The text board prints it above its
+plate between a fork and a knife (`servedBadge`, drawn there alone). The line is aligned on the text's baseline,
+not centred: its two sides differ in size, and centring left the legend's text 5 px above the total's. The text board prints it above its
 legend. It is `seasonPoops` in `view/i18n.ts`, the **listed** rows summed — no extra query — so a member
 who unlinked takes their poops out of it with their row. Tried first as a second line under the banner's
 title; it crowded the title, and the total reads as a footer sum.
