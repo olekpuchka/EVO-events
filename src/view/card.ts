@@ -328,11 +328,13 @@ export function cardMarkup(result: MatchResult, has: HasImage): string {
 // The share leads: it is what the rows are sorted by, and the fair read across busy and quiet players.
 const BOARD_COLS = [
   { head: label(t("boardShare")), flex: 1.3, bold: true, figure: (r: SeasonTallyRow) => `${r.share}%` },
-  { head: poopBadge(26), flex: 1, bold: true, figure: (r: SeasonTallyRow) => String(r.poops) },
+  { head: poopBadge(26), flex: 1, bold: true, heap: true, figure: (r: SeasonTallyRow) => String(r.poops) },
   { head: label(t("boardSolo")), flex: 1, bold: false, figure: (r: SeasonTallyRow) => String(r.solo_poops) },
   { head: label(t("boardSquad")), flex: 1, bold: false, figure: (r: SeasonTallyRow) => String(r.squad_poops) },
   { head: label(t("boardMatches")), flex: 1, bold: false, figure: (r: SeasonTallyRow) => String(r.matches) },
 ];
+// Brown named twice: rowFade doubles a two-colour tier, as for gold, and brown alone fades to nothing.
+const HEAP_TIER = [COLOR.poop, COLOR.poop];
 // The rank column, wide enough for the badge the top row wears there.
 const BOARD_RANK = BADGE + 14;
 
@@ -348,6 +350,10 @@ export function boardMarkup(season: string, rows: SeasonTallyRow[]): string {
   const statFlex = flexOf(BOARD_COLS);
   const room = nickRoom(BOARD_COLS) - BOARD_RANK;
   const head = line(statFlex, cell(1, true, HEAD, label(t("scorePlayer"))), BOARD_COLS.map(c => cell(c.flex, false, HEAD, c.head)).join(""), false, true, null);
+  // The most poops of the season, tinted in the poop's brown; a tie marks nobody.
+  const most = Math.max(...rows.map(r => r.poops));
+  const tops = rows.filter(r => r.poops === most);
+  const heap = tops.length === 1 ? tops[0] : undefined;
 
   const body = rows.map((r, i) => {
     // The worst share wears the crowned poop in place of its rank, and the red fade of a red rating.
@@ -358,18 +364,19 @@ export function boardMarkup(season: string, rows: SeasonTallyRow[]): string {
     const figures = BOARD_COLS.map(c => {
       const text = c.figure(r);
       // The share and count are the point; a side with none fades back.
-      const style = c.bold ? "font-size:28px;font-weight:700" : `font-size:26px${text === "0" ? `;color:${COLOR.muted}` : ""}`;
+      const color = r === heap && "heap" in c ? COLOR.poop : !c.bold && text === "0" ? COLOR.muted : "";
+      const style = `${c.bold ? "font-size:28px;font-weight:700" : "font-size:26px"}${color ? `;color:${color}` : ""}`;
       return cell(c.flex, false, style, label(text));
     }).join("");
-    return line(statFlex, cell(1, true, "", player), figures, i > 0, false, i === 0 ? [COLOR.down] : null);
+    return line(statFlex, cell(1, true, "", player), figures, i > 0, false, i === 0 ? [COLOR.down] : r === heap ? HEAP_TIER : null);
   }).join("");
 
   // The legend on the left, the season's total on the right.
   const total = `<div style="display:flex;align-items:center;gap:8px;margin-left:auto;font-size:22px;font-weight:700">` +
-    `<div style="display:flex;color:${COLOR.muted}">${escapeHtml(t("boardTotal"))}</div>` +
-    `<div style="display:flex;font-size:28px;color:${COLOR.text}">${seasonPoops(rows)}</div>${servedBadge(34)}</div>`;
-  const legend = `<div style="display:flex;align-items:center;gap:10px;margin:0 ${INSET}px ${INSET}px;font-size:16px;color:${COLOR.muted}">` +
-    `<div style="display:flex;flex:none">${poopBadge(20)}</div>${label(`— ${t("boardLegend", formatRating(POOP_MAX))}`)}${total}</div>`;
+    `<div style="display:flex;align-items:baseline;gap:8px"><div style="display:flex;color:${COLOR.muted}">${escapeHtml(t("boardTotal"))}</div>` +
+    `<div style="display:flex;font-size:28px;color:${COLOR.text}">${seasonPoops(rows)}</div></div><div style="display:flex;margin-top:-7px">${servedBadge(34)}</div></div>`;
+  const legend = `<div style="display:flex;align-items:center;gap:4px;margin:0 ${INSET}px ${INSET}px;font-size:16px;color:${COLOR.muted}">` +
+    `<div style="display:flex;flex:none;margin-top:-3px">${poopBadge(20)}</div>${label(`— ${t("boardLegend", formatRating(POOP_MAX))}`)}${total}</div>`;
 
   return `<div style="display:flex;flex-direction:column;width:${CARD_WIDTH}px;background:${COLOR.bg};color:${COLOR.text};` +
     `font-family:Geist;font-size:20px;line-height:1.3">${banner}${tableShell(head, body)}${legend}</div>`;
